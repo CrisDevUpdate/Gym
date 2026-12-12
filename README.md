@@ -65,3 +65,15 @@ Equivalente en Firestore: `users/{uid}`, `routines/{uid}`, `templates/{id}`,
 - `admin.js`: planes de membresía, biblioteca de técnica (consejo y video), reportes, exportación CSV y ficha del alumno con asignación de plantilla.
 - `tracking.js`: medidas corporales, RPE y notas por sesión, 1RM estimado (Epley) y calculadora de discos.
 Pendiente para el paso de Firebase: QR real del check-in y fotos de progreso (requieren Storage).
+
+## Módulos agregados en la v4 (diseños aplicados)
+- `membership.js`: pantalla Gestión de alumnos (búsqueda, filtros Todos/Activos/Vence/Vencido, tarjetas con plan, próximo cobro y asistencia, alta de alumno).
+- `reports.js`: Reportes y estadísticas (periodo mes, trimestre, año; ingresos, renovación, activos, por cobrar, gráfica de 6 meses y distribución por plan). Calculado con los pagos reales.
+- `settings.js`: Configuración de cuenta (perfil, sede, ciclo de renovación, ventana “Por vencer”, recordatorio, resumen diario y bloqueo tras vencimiento). Se abre desde el nombre del coach en la barra superior.
+- Las alertas funcionan dentro de la app. El envío real de recordatorios y del corte diario requiere el backend del paso de Firebase.
+- La clave de datos local cambió a `forja_db_v2`, así que arranca con datos de demostración nuevos.
+
+## Módulos agregados en la v5 (operación del gimnasio)
+- `qr.js`: generador de QR propio. El QR del coach abre la app con `#ck=código` y registra la asistencia, con cualquier cámara de teléfono.
+- `ops.js`: solicitudes de pago con comprobante y confirmación del coach, cola de recordatorios por WhatsApp, avisos del navegador, congelar y reanudar membresía, fotos de progreso, avisos masivos y chat alumno-coach.
+- Requiere backend (paso de Firebase): cobro con tarjeta en línea, notificaciones push con la app cerrada y validar el código de asistencia del lado del servidor.

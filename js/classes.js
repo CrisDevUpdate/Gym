@@ -9,7 +9,7 @@ function vClasses(){const co=me.role==='coach';
 function bookClass(i){const c=db.classes.find(x=>x.id===i),d=nextD(c),k=me.id+'|'+d;c.wait=c.wait||[];
  if(c.res.includes(k)){c.res=c.res.filter(x=>x!==k);const p=onD(c.wait,d)[0];if(p){c.wait=c.wait.filter(x=>x!==p);c.res.push(p)}toast('Reserva cancelada')}
  else if(c.wait.includes(k)){c.wait=c.wait.filter(x=>x!==k);toast('Saliste de la lista de espera')}
- else if(status(me).c==='bad')return toast('Renueva tu membresía para reservar');
+ else if(blocked())return toast(blockMsg());
  else if(onD(c.res,d).length>=c.cap){c.wait.push(k);toast('Estás en la lista de espera')}
  else{c.res.push(k);toast('Reserva confirmada')}save()}
 function classModal(){modal('Nueva clase',`<label>Nombre<input id="cn"></label><div class="set" style="grid-template-columns:1fr 1fr 1fr"><label>Día<select id="cd">${DN.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label><label>Hora<input id="ch" type="time" value="18:00"></label><label>Cupo<input id="cc" type="number" min="1" value="12"></label></div>`,'Crear',()=>{const n=v('cn').trim();if(!n)return toast('Escribe un nombre');db.classes.push({id:uid(),name:n,dow:+v('cd'),time:v('ch')||'18:00',cap:Math.max(1,+v('cc')||1),res:[],wait:[]});save();closeM();render()})}

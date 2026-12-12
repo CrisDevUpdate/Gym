@@ -2,7 +2,7 @@
 function toast(m){const t=$('#t');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
 function modal(title,body,ok,cb){$('#m').innerHTML=`<div class="sheet"><div class="row"><h2>${title}</h2><button class="x" data-a="close" aria-label="Cerrar">✕</button></div>${body}${cb?`<button class="btn" data-a="ok">${ok||'Guardar'}</button>`:''}</div>`;$('#m').className='show';mcb=cb}
 const closeM=()=>{$('#m').className='';mcb=null;lg=null};
-function img(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,800/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.7))};i.src=fr.result};fr.readAsDataURL(f)})}
+function img(f,mx){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,(mx||800)/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.7))};i.src=fr.result};fr.readAsDataURL(f)})}
 const rd=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 let rtI=null;
 function startRest(s){

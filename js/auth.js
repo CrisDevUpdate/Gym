@@ -13,12 +13,12 @@ function authView(){
 }
 async function login(){
  const e=v('e').trim().toLowerCase(),h=await H(v('p')),u=db.users.find(x=>x.email===e&&x.pw===h);
- if(!u)return toast('Correo o contraseña incorrectos');me=u;tab=null;ss();render();
+ if(!u)return toast('Correo o contraseña incorrectos');me=u;tab=null;ss();render();hashCk();notifyDue();
 }
 async function reg(){
  const n=v('n').trim(),e=v('e').trim().toLowerCase(),p=v('p');
  if(!n||!e.includes('@')||p.length<6)return toast('Completa los datos. Contraseña de 6+ caracteres');
  if(db.users.some(x=>x.email===e))return toast('Ese correo ya está registrado');
- const co=v('c').trim()==='FORJA-COACH',u={id:uid(),name:n,email:e,pw:await H(p),role:co?'coach':'alumno',unit:'kg',days:30,created:td()};
- db.users.push(u);save();me=u;tab=null;ss();render();
+ const co=v('c').trim()==='FORJA-COACH',u={id:uid(),name:n,email:e,pw:await H(p),role:co?'coach':'alumno',unit:'kg',days:db.settings.cycle||30,created:td()};
+ db.users.push(u);save();me=u;tab=null;ss();render();hashCk();notifyDue();
 }
