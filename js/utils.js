@@ -1,5 +1,5 @@
 // utils.js: Utilidades, constantes y estado global
-const K='forja_db_v2',S='forja_sess',DN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const K='forja_db_v1',S='forja_sess',DN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const $=s=>document.querySelector(s),v=id=>($('#'+id)||{}).value||'';
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +12,4 @@ const cvt=(w,u)=>+(u==='lb'?w*2.2046:w).toFixed(1),cap=k=>k.charAt(0).toUpperCas
 const emptyR=()=>({d:[[],[],[],[],[],[],[]],l:['','','','','','','']});
 const today=()=>(new Date().getDay()+6)%7;
 let db,me,tab,day=today(),ed=null,am='in',mcb=null,lg=null;
-const money=n=>'$'+(+n||0).toLocaleString('es-MX');
-const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
-const fmt2=s=>pd(s).toLocaleDateString('es',{day:'2-digit',month:'short',year:'numeric'}).replace(/\./g,'');
-const dueOf=u=>addD(u.last,(u.days||30)+(u.extra||0));
+const money=n=>'$'+(+n||0).toLocaleString('es');

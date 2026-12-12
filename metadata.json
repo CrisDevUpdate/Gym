@@ -1,0 +1,5 @@
+{
+  "name": "Forja Gym",
+  "description": "App PWA mobile-first para gimnasio con roles Alumno y Coach: rutinas, seguimiento de progreso, clases, asistencia y membresías.",
+  "requestFramePermissions": []
+}
