@@ -1,5 +1,5 @@
 // sw.js: caché offline del shell de la app (network-first para reflejar actualizaciones y datos en vivo)
-const CACHE = 'forja-v11';
+const CACHE = 'forja-v13';
 const SHELL = [
   './',
   'index.html',
@@ -82,6 +82,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/firebase-applet-config.json' || url.pathname === '/firebase-config.json') return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

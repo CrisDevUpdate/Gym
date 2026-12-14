@@ -39,8 +39,8 @@ const OperationType = {
   WRITE: 'write',
 };
 
-const cfg = await fetch('/firebase-config.json').then((r) => {
-  if (!r.ok) throw new Error('No se pudo cargar firebase-config.json');
+const cfg = await fetch('/firebase-applet-config.json', { cache: 'no-store' }).then((r) => {
+  if (!r.ok) throw new Error('No se pudo cargar firebase-applet-config.json');
   return r.json();
 });
 
@@ -54,6 +54,7 @@ try {
   fsDb = getFirestore(app, fsDbId);
 }
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 function handleFirestoreError(error, operationType, path) {
   const errInfo = {
@@ -92,9 +93,9 @@ async function testConnection() {
     await getDocFromServer(doc(fsDb, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore no responde: verifica que la base de datos (default) esté creada en ' + cfg.projectId);
+      console.warn('Firestore no responde: verifica la conexión con ' + cfg.projectId + ' (' + fsDbId + ')');
       if (typeof window.toast === 'function') {
-        window.toast('Verifica que Firestore esté creado en ' + cfg.projectId);
+        window.toast('Sin conexión con Firestore en ' + cfg.projectId);
       }
     }
   }
@@ -504,10 +505,23 @@ const FB = {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      if (error?.code === 'auth/popup-closed-by-user') return;
+      if (
+        error?.code === 'auth/popup-closed-by-user' ||
+        error?.code === 'auth/cancelled-popup-request'
+      ) {
+        return;
+      }
       console.error('Google Sign-In Error:', error);
       if (typeof window.toast === 'function') {
-        window.toast('No se pudo iniciar sesión con Google');
+        if (error?.code === 'auth/popup-blocked') {
+          window.toast('Tu navegador bloqueó la ventana emergente de Google. Permite pop-ups e intenta de nuevo.');
+        } else if (error?.code === 'auth/unauthorized-domain') {
+          window.toast('Este dominio no está autorizado para iniciar sesión con Google.');
+        } else if (error?.code === 'auth/configuration-not-found') {
+          window.toast('Autenticación con Google no está habilitada en la configuración de Firebase.');
+        } else {
+          window.toast('No se pudo iniciar sesión con Google.');
+        }
       }
     }
   },

@@ -83,7 +83,28 @@ function showWorkoutSummary(){
 function vProg(){
  const L=db.logs[me.id]||{},ks=Object.keys(L).filter(k=>L[k].length),u=me.unit||'kg';
  const hasShare=Boolean(getShareableSummary(me.id));
- return `<div class="row"><h2>Mi progreso</h2><span style="display:flex;gap:6px">${hasShare?'<button class="ghost sm" data-a="sharewk">Compartir</button>':''}<button class="ghost sm" data-a="progunit">Unidad: ${u.toUpperCase()}</button></span></div>`+vMuscleHeatmap(me.id,false)+vStrengthStandards(me.id)+vWorkoutHistoryCard(me.id)+vBody()+vPhotos()+(ks.map(k=>{const h=L[k],lastVol=Math.round(cvt(sessionVol(h[h.length-1]),u));return `<div class="card ex" data-a="logk" data-i="${esc(k)}">${guideThumbHtml(cap(k),false)}<div class="grow"><b>${esc(cap(k))}</b><small>${h.length} sesiones · última ${fmtShort(h[h.length-1].d)} · vol. ${lastVol.toLocaleString('es')} ${u}</small></div><div style="text-align:right"><small>Récord</small><br><b class="num" style="color:var(--ac)">${cvt(best(h),u)} ${u}</b></div></div>`}).join('')||'<p class="mut">Todavía no hay registros. Abre un ejercicio en Mi rutina y guarda tu primera serie.</p>');
+ const sub=getSub('prog','strength');
+ const wk=ks.reduce((n,k)=>n+L[k].filter(e=>diff(e.d,td())<7).length,0);
+ const totSes=ks.reduce((n,k)=>n+L[k].length,0);
+ const head=`<div class="pg-head"><h2>Mi progreso</h2><span style="display:flex;gap:6px">${hasShare?'<button class="ghost sm" data-a="sharewk">Compartir</button>':''}<button class="ghost sm" data-a="progunit">${u.toUpperCase()}</button></span></div>
+ ${subTabsHtml('prog',[['strength','Fuerza'],['history','Historial'],['body','Cuerpo']])}`;
+
+ if(sub==='history'){
+  const histCard=vWorkoutHistoryCard(me.id)||'<div class="card"><b>Historial de sesiones</b><br><small>Todavía no tienes sesiones guardadas. Inicia tu rutina para verlas aquí por fecha.</small></div>';
+  return head+histCard+vBadges();
+ }
+
+ if(sub==='body'){
+  return head+vBody()+vPhotos();
+ }
+
+ // Default sub-tab: 'strength'
+ const prCards=ks.map(k=>{
+  const h=L[k],lastVol=Math.round(cvt(sessionVol(h[h.length-1]),u));
+  return `<div class="card ex" data-a="logk" data-i="${esc(k)}" style="cursor:pointer">${guideThumbHtml(cap(k),false)}<div class="grow"><b>${esc(cap(k))}</b><small>${h.length} sesiones · ${fmtShort(h[h.length-1].d)} · vol. ${lastVol.toLocaleString('es')} ${u}</small></div><div style="text-align:right"><small>Récord</small><br><b class="num" style="color:var(--ac)">${cvt(best(h),u)} ${u}</b></div></div>`;
+ }).join('')||'<div class="card"><small>Todavía no hay registros. Abre un ejercicio en Rutina y guarda tu primera serie.</small></div>';
+
+ return head+`<div class="card stats"><div><b class="num">${wk}</b><small>esta semana</small></div><div><b class="num">${ks.length}</b><small>récords</small></div><div><b class="num">${totSes}</b><small>sesiones</small></div></div>`+vMuscleHeatmap(me.id,false)+vStrengthStandards(me.id)+`<div class="blk-title">Récords por ejercicio</div>`+prCards;
 }
 
 function syncLgDraft(){

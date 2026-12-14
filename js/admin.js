@@ -68,23 +68,13 @@ function businessMetricsCard(){
    <div class="kpi-cell"><small>Ingresos mes</small><b class="num" style="color:var(--ac)">${money(curInc)}</b><small>${prevInc>0?(incDelta>=0?'+':'')+incDelta+'% vs mes ant.':'Mes actual'}</small></div>
    <div class="kpi-cell"><small>Retención activa</small><b class="num" style="color:var(--ok)">${retPct}%</b><small>${activeCnt} de ${al.length} al corriente</small></div>
    <div class="kpi-cell"><small>Asistencias mes</small><b class="num">${moCheckins}</b><small>Check-ins registrados</small></div>
-   <div class="kpi-cell"><small>Sin venir (+7d)</small><b class="num" style="color:${inactive.length?'var(--warn)':'var(--ok)'}">${inactive.length}</b><small>${inactive.length?'Requieren seguimiento':'Todos activos'}</small></div>
+   <div class="kpi-cell"><small>Sin venir (+7d)</small><b class="num" style="color:${inactive.length?'var(--warn)':'var(--ok)'}">${inactive.length}</b><small>${inactive.length?'Ver en Alumnos':'Todos activos'}</small></div>
   </div>
   <div style="margin-top:12px"><small>Ingresos últimos 6 meses</small><div style="margin-top:6px">${svgRevenueBars(months)}</div></div>
   <div style="margin-top:12px"><small>Demanda por horario (clases y reservas)</small>
    ${slots.map(s=>`<div style="margin-top:6px"><div class="row"><small>${s.lbl}</small><small class="num">${Math.round(s.cnt/maxSlot*100)}%</small></div><div class="bar"><i style="width:${Math.round(s.cnt/maxSlot*100)}%"></i></div></div>`).join('')}
   </div>
- </div>
- ${inactive.length?`<div class="card">
-  <div class="row"><b>Alertas de retención (+7 días sin venir)</b><small>${inactive.length}</small></div>
-  <div style="margin-top:6px">${inactive.slice(0,6).map(({u,last,daysAway})=>{
-   const wa=u.phone?`<a class="ghost sm" target="_blank" rel="noopener" href="https://wa.me/${u.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+u.name+', te extrañamos en '+brand.name+'. ¿Cómo vas? ¡Te esperamos esta semana!')}">WhatsApp</a>`:'';
-   return `<div class="alert-row">
-    <div style="min-width:0"><b>${esc(u.name)}</b><br><small>${last?'Última vez hace '+daysAway+' días ('+fmtShort(last)+')':'Sin asistencias aún'}</small></div>
-    <span style="display:flex;gap:6px;flex-shrink:0">${wa}<button type="button" class="ghost sm" data-a="stu" data-i="${u.id}">Ficha</button></span>
-   </div>`;
-  }).join('')}</div>
- </div>`:''}`;
+ </div>`;
 }
 
 function brandCard(){
@@ -138,26 +128,28 @@ function brandModal(){
 function vMore(){
  const al=db.users.filter(u=>u.role==='alumno'),mo={};
  al.forEach(u=>{if(u.created){const m=u.created.slice(0,7);mo[m]=(mo[m]||0)+1}});
- const hoy=al.filter(u=>cks(u.id).includes(td())).map(u=>u.name);
- const pendientes=al.filter(u=>!cks(u.id).includes(td()));
- const top=(db.rankings||[]).slice().sort((a,b)=>b.monthCount-a.monthCount).slice(0,5);
  const isEmptyGym=isCloud()&&!db.plans.length&&!db.templates.length&&!db.classes.length;
- return `<h2>Panel del coach</h2>
- ${isEmptyGym?'<div class="card"><b>Inicio rápido</b><p class="mut" style="margin:6px 0 10px">Tu base de datos está lista y vacía. Carga planes, una plantilla base, clases y un aviso de bienvenida con un clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div>':''}
- ${businessMetricsCard()}
- ${vChallengesCard(true)}
- ${brandCard()}
- ${vPrefsCard()}
- <div class="card">
-  <div class="row"><b>Asistencia de hoy</b><button class="ghost sm" data-a="qr">Ver QR / Pantalla grande</button></div>
-  <div class="row" style="margin-top:6px"><small>Código del día</small><b class="num" style="font-size:28px;color:var(--ac);letter-spacing:.1em">${dayCode()}</b></div>
-  <small>${hoy.length?'Check-in hoy: '+esc(hoy.join(', ')):'Nadie ha hecho check-in todavía.'}</small>
-  ${pendientes.length?`<div class="row" style="margin-top:10px"><select id="mck-u"><option value="">Marcar asistencia manual...</option>${pendientes.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><button class="ghost sm" data-a="mck">Marcar</button></div>`:''}
- </div>
- <div class="card"><div class="row"><b>Planes de membresía</b><button class="ghost sm" data-a="pnew">Nuevo plan</button></div>${db.plans.map(p=>`<div class="row"><small>${esc(p.name)}: ${p.days} días</small><span><b class="num">${money(p.price)}</b> <button class="x" data-a="pdel" data-i="${p.id}" aria-label="Eliminar plan">✕</button></span></div>`).join('')||'<small>Sin planes.</small>'}</div>
- <div class="card"><div class="row"><b>Técnica de ejercicios</b><button class="ghost sm" data-a="lnew">Agregar</button></div>${db.lib.map(l=>`<div class="row" style="margin-top:8px"><div style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer" data-a="guide" data-i="${esc(l.name)}">${guideThumbHtml(l.name,false)}<small style="color:var(--tx)">${esc(l.name)}${l.vid?' · video':''}</small></div><button class="x" data-a="ldel" data-i="${l.id}" aria-label="Eliminar">✕</button></div>`).join('')||'<small>Agrega consejos y enlaces de video. Los alumnos los ven junto a la guía visual del ejercicio.</small>'}</div>
- <div class="card"><b>Reportes</b><table><tr><th>Mes</th><th>Altas de alumnos</th></tr>${Object.keys(mo).sort().map(m=>`<tr><td>${m}</td><td class="num">${mo[m]}</td></tr>`).join('')||'<tr><td colspan="2"><small>Aún sin alumnos registrados.</small></td></tr>'}</table>
- <table><tr><th>Más constantes (este mes)</th><th>Asistencias</th></tr>${top.map(x=>`<tr><td>${esc(x.displayName)}</td><td class="num">${x.monthCount}</td></tr>`).join('')||'<tr><td colspan="2"><small>Aún sin asistencias.</small></td></tr>'}</table><button class="ghost" style="margin-top:8px" data-a="csv">Exportar pagos a CSV</button></div>`;
+ const sub=getSub('more','biz');
+ const head=`<div class="pg-head"><h2>Gestión</h2>${sub==='plans'?'<button class="ghost sm" data-a="pnew">+ Nuevo plan</button>':''}</div>
+ ${subTabsHtml('more',[['biz','Negocio'],['plans','Planes'],['settings','Ajustes']])}`;
+
+ if(sub==='plans'){
+  return head
+   +(isEmptyGym?'<div class="card"><b>Inicio rápido</b><p class="mut" style="margin:6px 0 10px">Tu base de datos está lista y vacía. Carga planes, una plantilla base, clases y un aviso de bienvenida con un clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div>':'')
+   +`<div class="card"><div class="row"><b>Planes de membresía</b><small class="num">${db.plans.length}</small></div>
+   <div style="margin-top:8px">${db.plans.map(p=>`<div class="alert-row"><div><b>${esc(p.name)}</b><br><small>${p.days} días</small></div><span><b class="num">${money(p.price)}</b> <button class="x" data-a="pdel" data-i="${p.id}" aria-label="Eliminar plan">✕</button></span></div>`).join('')||'<small>Sin planes creados.</small>'}</div></div>`;
+ }
+
+ if(sub==='settings'){
+  return head+brandCard()+vPrefsCard();
+ }
+
+ // Default sub-tab: 'biz'
+ return head
+  +(isEmptyGym?'<div class="card"><b>Inicio rápido</b><p class="mut" style="margin:6px 0 10px">Carga planes, plantilla base, clases y bienvenida en 1 clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div>':'')
+  +businessMetricsCard()
+  +`<div class="card"><div class="row"><b>Reportes y exportación</b><button class="ghost sm" data-a="csv">Exportar CSV</button></div>
+  <table style="margin-top:8px"><tr><th>Mes</th><th>Altas de alumnos</th></tr>${Object.keys(mo).sort().map(m=>`<tr><td>${m}</td><td class="num">${mo[m]}</td></tr>`).join('')||'<tr><td colspan="2"><small>Aún sin alumnos registrados.</small></td></tr>'}</table></div>`;
 }
 
 async function stuModal(id){

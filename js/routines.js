@@ -8,17 +8,28 @@ var exModalArea='';
 function rutUI(stu){
  const r=R(),L=r.d[day];
  const ownerId=ed||edStu||(me&&me.id);
- return `${stu?guidedBannerHtml():''}<div class="days">${DN.map((n,i)=>`<button class="chip ${i===day?'on':''}" data-a="day" data-i="${i}">${n.slice(0,3)}${r.d[i].length?'<i></i>':''}</button>`).join('')}</div>
+ return `<div class="days">${DN.map((n,i)=>`<button class="chip ${i===day?'on':''}" data-a="day" data-i="${i}">${n.slice(0,3)}${r.d[i].length?'<i></i>':''}</button>`).join('')}</div>
  <div class="row"><h2>${DN[day]}${r.l[day]?': '+esc(r.l[day]):''}</h2><button class="ghost sm" data-a="label">Grupo muscular</button></div>
  ${stu&&L.length?`<button class="btn" data-a="startwk" data-i="${day}">Iniciar entrenamiento (${L.length} ejercicios)</button>`:''}
- ${L.map((x,i)=>{const g=getExerciseGuide(x.n),ss=getSupersetGroup(ownerId,x.id);return `<div class="card ex ${ss?'ss-linked':''}">${guideThumbHtml(x.n,true)}<div class="grow" ${stu?`data-a="log" data-i="${i}"`:`data-a="guide" data-i="${esc(x.n)}"`}><b>${esc(x.n)}</b><span class="ex-tag">${ss?'Superserie '+esc(ss)+' · ':''}${esc(g.areaLabel)} · ${esc(g.muscles.split(',')[0])}</span><small>${x.s}×${x.r} · ${x.t}s${stu?' · Toca para entrenar':''}</small></div>
- <div class="btns"><button data-a="up" data-i="${i}" aria-label="Subir">▲</button><button data-a="down" data-i="${i}" aria-label="Bajar">▼</button><button data-a="editex" data-i="${i}" aria-label="Editar">✎</button><button data-a="delex" data-i="${i}" aria-label="Eliminar">✕</button></div></div>`}).join('')||'<p class="mut">No hay ejercicios este día. Agrega el primero o explora por área de enfoque.</p>'}
- <button class="${stu&&L.length?'ghost':'btn'}" data-a="addex">Agregar ejercicio</button>
- <button class="ghost" data-a="areas">Área de enfoque · Guía visual</button>
- <div class="row">${stu?'<button class="ghost" style="flex:1" data-a="presets">Planes por objetivo</button>':''}<button class="ghost" style="flex:1" data-a="hiit">⏱ HIIT</button><button class="ghost" style="flex:1" data-a="plates">Discos</button></div>
- ${stu?'<button class="ghost" data-a="base">Cargar rutina base del coach</button>':''}`;
+ ${L.map((x,i)=>{const g=getExerciseGuide(x.n),ss=getSupersetGroup(ownerId,x.id);return `<div class="card ex ${ss?'ss-linked':''}">${guideThumbHtml(x.n,true)}<div class="grow" ${stu?`data-a="log" data-i="${i}"`:`data-a="guide" data-i="${esc(x.n)}"`}><b>${esc(x.n)}</b><span class="ex-tag">${ss?'Superserie '+esc(ss)+' · ':''}${esc(g.areaLabel)} · ${x.s}×${x.r} · ${x.t}s</span></div>
+ <div class="btns"><button data-a="up" data-i="${i}" aria-label="Subir">▲</button><button data-a="down" data-i="${i}" aria-label="Bajar">▼</button><button data-a="editex" data-i="${i}" aria-label="Editar">✎</button><button data-a="delex" data-i="${i}" aria-label="Eliminar">✕</button></div></div>`}).join('')||'<div class="card"><p class="mut" style="margin:0">No hay ejercicios este día. Agrega el primero o elige un plan listo en Herramientas.</p></div>'}
+ <button class="${stu&&L.length?'ghost':'btn'}" data-a="addex">+ Agregar ejercicio</button>`;
 }
-function vRut(){return rutUI(true)}
+function vRut(){
+ const sub=getSub('rut','week');
+ const head=`${guidedBannerHtml()}<div class="pg-head"><h2>Mi rutina</h2>${sub==='week'?'<button class="ghost sm" data-a="areas">Guía visual</button>':''}</div>
+ ${subTabsHtml('rut',[['week','Mi semana'],['tools','Herramientas']])}`;
+ if(sub==='tools'){
+  return head+`<div class="tool-grid">
+   <button type="button" class="tool-card" data-a="areas"><span class="tool-ico">${NAV_SVG.guide}</span><div><b>Guía por músculo</b><br><small>36 ejercicios con técnica paso a paso e imágenes</small></div></button>
+   <button type="button" class="tool-card" data-a="presets"><span class="tool-ico">${NAV_SVG.plan}</span><div><b>Planes por objetivo</b><br><small>Principiante, hipertrofia, definición y fuerza</small></div></button>
+   <button type="button" class="tool-card" data-a="hiit"><span class="tool-ico">${NAV_SVG.timer}</span><div><b>Cronómetro HIIT</b><br><small>Tabata, plancha, 40/20 y EMOM con sonido</small></div></button>
+   <button type="button" class="tool-card" data-a="plates"><span class="tool-ico">${NAV_SVG.plates}</span><div><b>Discos y barra</b><br><small>Calcula discos por lado y calentamiento</small></div></button>
+   <button type="button" class="tool-card" data-a="base"><span class="tool-ico">${NAV_SVG.base}</span><div><b>Rutinas del coach</b><br><small>Carga una plantilla creada por tu gimnasio</small></div></button>
+  </div>`;
+ }
+ return head+rutUI(true);
+}
 function vTpl(){
  if(edStu){
   const u=db.users.find(x=>x.id===edStu);
@@ -28,9 +39,21 @@ function vTpl(){
  if(ed){
   const t=db.templates.find(x=>x.id===ed);
   if(!t){ed=null;return vTpl()}
-  return `<div class="row"><button class="ghost" data-a="tback">Volver</button><button class="ghost red" data-a="tdel" data-i="${t.id}">Eliminar plantilla</button></div><label>Nombre de la plantilla<input id="tn" maxlength="100" value="${esc(t.name)}"></label>`+rutUI(false);
+  return `<div class="row"><button class="ghost" data-a="tback">← Volver</button><button class="ghost red" data-a="tdel" data-i="${t.id}">Eliminar</button></div><label>Nombre de la plantilla<input id="tn" maxlength="100" value="${esc(t.name)}"></label>`+rutUI(false);
  }
- return `<h2>Plantillas de rutina</h2><button class="btn" data-a="tnew">Nueva plantilla</button><button class="ghost" data-a="presets-tpl">Importar plan listo por objetivo</button>`+(db.templates.map(t=>`<div class="card ex" data-a="tedit" data-i="${t.id}"><div class="grow"><b>${esc(t.name)}</b><small>${t.routine.d.filter(x=>x.length).length} días con ejercicios</small></div><span>›</span></div>`).join('')||'<p class="mut">Aún no hay plantillas creadas.</p>');
+ const sub=getSub('tpl','list');
+ const head=`<div class="pg-head"><h2>Rutinas</h2>${sub==='list'?'<button class="ghost sm" data-a="tnew">+ Nueva</button>':'<button class="ghost sm" data-a="lnew">+ Técnica</button>'}</div>
+ ${subTabsHtml('tpl',[['list','Plantillas'],['lib','Biblioteca técnica']])}`;
+ if(sub==='lib'){
+  return head+`<div class="card">
+   <div class="row"><div><b>Guía visual de ejercicios</b><br><small>Catálogo anatómico por grupo muscular</small></div><button class="ghost sm" data-a="areas">Explorar</button></div>
+  </div>
+  <div class="card">
+   <div class="row"><b>Consejos y videos del coach</b><small class="num">${db.lib.length}</small></div>
+   ${db.lib.map(l=>`<div class="alert-row"><div style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer" data-a="guide" data-i="${esc(l.name)}">${guideThumbHtml(l.name,false)}<div style="min-width:0"><b style="font-size:14px">${esc(l.name)}</b><br><small>${l.vid?'Incluye video':'Nota técnica'}</small></div></div><button class="x" data-a="ldel" data-i="${l.id}" aria-label="Eliminar">✕</button></div>`).join('')||'<small style="display:block;margin-top:8px">Agrega consejos o enlaces de video para tus alumnos.</small>'}
+  </div>`;
+ }
+ return head+`<div class="row"><button class="btn" style="flex:1" data-a="tnew">Nueva plantilla</button><button class="ghost" style="flex:1" data-a="presets-tpl">Importar plan listo</button></div>`+(db.templates.map(t=>`<div class="card ex" data-a="tedit" data-i="${t.id}" style="cursor:pointer"><div class="grow"><b>${esc(t.name)}</b><small>${t.routine.d.filter(x=>x.length).length} días con ejercicios</small></div><span style="color:var(--mut)">›</span></div>`).join('')||'<div class="card"><small>Aún no hay plantillas creadas.</small></div>');
 }
 function updateExPreview(name){
  const box=$('#ex-preview');

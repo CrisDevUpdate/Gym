@@ -5,7 +5,9 @@ function render(){
  const cloud=isCloud();
  const isRealCoach=me.role==='coach';
  const co=isRealCoach&&!viewAsAlumno;
- const tabs=co?[['pay','💳','Alumnos'],['tpl','📋','Rutinas'],['cls','📅','Clases'],['news','📰','Noticias'],['more','⚙','Más']]:[['home','🏠','Inicio'],['rut','🏋️','Mi rutina'],['prog','📈','Progreso'],['cls','📅','Clases'],['news','📰','Noticias']];
+ const tabs=co
+  ?[['pay','Alumnos'],['tpl','Rutinas'],['cls','Clases'],['news','Comunidad'],['more','Gestión']]
+  :[['home','Hoy'],['rut','Rutina'],['prog','Progreso'],['cls','Clases'],['news','Comunidad']];
  if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
  const body={home:vHome,rut:vRut,prog:vProg,news:vNews,pay:vPay,tpl:vTpl,cls:vClasses,more:vMore}[tab]();
  const roleBtn=cloud
@@ -19,7 +21,7 @@ function render(){
  const activeId=document.activeElement&&document.activeElement.id;
  const selPos=activeId==='stu-search'?document.activeElement.selectionStart:null;
  A.innerHTML=`<header>${brandHtml}<span class="row">${roleBtn}${authBtn}</span></header><main>${body}</main>
- <nav>${tabs.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-i="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+ <nav>${tabs.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-i="${t[0]}">${NAV_SVG[t[0]]||''}<span>${t[1]}</span></button>`).join('')}</nav>`;
  if(activeId==='stu-search'){
   const inp=$('#stu-search');
   if(inp){inp.focus();if(selPos!=null)inp.setSelectionRange(selPos,selPos)}
@@ -37,6 +39,7 @@ async function act(a,d){const i=d.i;switch(a){
  case'out':if(isCloud()){await FB.signOutUser();me=null;ed=null;edStu=null;viewAsAlumno=false}else{me=null;ed=null;edStu=null}break;
  case'toggleview':viewAsAlumno=!viewAsAlumno;tab=null;ed=null;edStu=null;break;
  case'tab':tab=i;ed=null;edStu=null;break;
+ case'subtab':if(d.g)subTabs[d.g]=i;break;
  case'day':day=+i;break;
  case'close':closeM();return;case'ok':mcb&&mcb();return;
  case'addex':exModal(-1);return;case'editex':exModal(+i);return;
