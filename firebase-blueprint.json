@@ -1,0 +1,650 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted coach/admin record granting gym management privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private member or coach profile containing PII and membership billing status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["alumno", "coach"]
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["kg", "lb"]
+        },
+        "days": {
+          "type": "integer",
+          "description": "Membership cycle duration in days (1-3650)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Recurring membership price."
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Efectivo", "Transferencia", "Tarjeta"]
+        },
+        "plan": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "lastPaymentDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "createdDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "role",
+        "unit",
+        "days",
+        "price",
+        "method",
+        "plan",
+        "phone",
+        "lastPaymentDate",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Individual membership payment receipt for a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["Efectivo", "Transferencia", "Tarjeta"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "amount", "method", "createdAt"]
+    },
+    "Routine": {
+      "title": "Routine",
+      "description": "Weekly 7-day workout routine stored with per-day exercise arrays and muscle labels.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "days": {
+          "type": "object",
+          "description": "Map of day indices '0'..'6' to bounded exercise lists (max 25 each)."
+        },
+        "labels": {
+          "type": "array",
+          "description": "7 muscle-group labels corresponding to Monday..Sunday."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "days", "labels", "updatedAt"]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Logged training sets, RPE, and notes for an exercise on a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "exerciseKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "exerciseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "sets": {
+          "type": "array",
+          "description": "Bounded list of 1..20 sets ({w: kg, r: reps})."
+        },
+        "maxWeight": {
+          "type": "number"
+        },
+        "rpe": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "exerciseKey",
+        "exerciseName",
+        "date",
+        "sets",
+        "maxWeight",
+        "rpe",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BodyLog": {
+      "title": "BodyLog",
+      "description": "Daily body weight (kg) and optional waist measurement (cm).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "kg": {
+          "type": "number"
+        },
+        "waist": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "kg", "waist", "createdAt", "updatedAt"]
+    },
+    "Checkin": {
+      "title": "Checkin",
+      "description": "Daily gym attendance check-in record for a member.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "date", "createdAt"]
+    },
+    "RankingEntry": {
+      "title": "RankingEntry",
+      "description": "Non-PII monthly attendance leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "monthCount": {
+          "type": "integer"
+        },
+        "streakWeeks": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "monthKey",
+        "displayName",
+        "monthCount",
+        "streakWeeks",
+        "updatedAt"
+      ]
+    },
+    "RoutineTemplate": {
+      "title": "RoutineTemplate",
+      "description": "Reusable workout routine template authored by a coach.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "days": {
+          "type": "object",
+          "description": "Map of day indices '0'..'6' to bounded exercise lists."
+        },
+        "labels": {
+          "type": "array",
+          "description": "7 muscle-group labels."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "days", "labels", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MembershipPlan": {
+      "title": "MembershipPlan",
+      "description": "Gym membership plan catalog item.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "days": {
+          "type": "integer"
+        },
+        "price": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "days", "price", "createdBy", "createdAt"]
+    },
+    "ExerciseGuide": {
+      "title": "ExerciseGuide",
+      "description": "Exercise technique tips and optional external video URL.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "tip": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "tip", "videoUrl", "createdBy", "createdAt"]
+    },
+    "GymClass": {
+      "title": "GymClass",
+      "description": "Recurring weekly group fitness class.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dow": {
+          "type": "integer"
+        },
+        "time": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "cap": {
+          "type": "integer"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "dow", "time", "cap", "createdBy", "createdAt"]
+    },
+    "ClassBooking": {
+      "title": "ClassBooking",
+      "description": "Member reservation or waitlist entry for a specific class date.",
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["reserved", "waitlist"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "classId",
+        "userId",
+        "userName",
+        "date",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "Gym announcement or community post authored by a coach.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "pin": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(|https://.+)$"
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "pin",
+        "text",
+        "imageUrl",
+        "videoUrl",
+        "likesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Atomic per-user like record on a news post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Trusted coaches/administrators."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member and coach profiles (contains PII)."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Membership payment history per student."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/Routine" },
+      "description": "Weekly workout routine document per user."
+    },
+    "/users/{userId}/workoutLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Exercise set/weight/RPE logs per user."
+    },
+    "/users/{userId}/bodyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/BodyLog" },
+      "description": "Body weight and waist measurement history per user."
+    },
+    "/users/{userId}/checkins/{dateId}": {
+      "schema": { "$ref": "#/entities/Checkin" },
+      "description": "Daily gym attendance check-ins per user."
+    },
+    "/monthlyRankings/{monthKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/RankingEntry" },
+      "description": "Non-PII monthly attendance leaderboard entries."
+    },
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/RoutineTemplate" },
+      "description": "Coach-managed base workout routine templates."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/MembershipPlan" },
+      "description": "Gym membership pricing plans."
+    },
+    "/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/ExerciseGuide" },
+      "description": "Exercise technique library."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/GymClass" },
+      "description": "Weekly group class schedule."
+    },
+    "/classes/{classId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/ClassBooking" },
+      "description": "Per-date member reservations and waitlist entries."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/NewsPost" },
+      "description": "Gym news feed authored by coaches."
+    },
+    "/posts/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Atomic per-user like records for posts."
+    }
+  }
+}
