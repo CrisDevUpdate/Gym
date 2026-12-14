@@ -245,11 +245,13 @@ service cloud.firestore {
 
     function isValidGymClass(data) {
       return data.keys().hasAll(['name', 'dow', 'time', 'cap', 'createdBy', 'createdAt']) &&
-        data.keys().hasOnly(['name', 'dow', 'time', 'cap', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'dow', 'time', 'cap', 'coach', 'note', 'createdBy', 'createdAt']) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.dow is int && data.dow >= 0 && data.dow <= 6 &&
         data.time is string && data.time.size() == 5 && data.time.matches('^[0-2][0-9]:[0-5][0-9]$') &&
         data.cap is int && data.cap >= 1 && data.cap <= 200 &&
+        (!('coach' in data) || (data.coach is string && data.coach.size() <= 60)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 140)) &&
         isValidId(data.createdBy) &&
         data.createdAt is timestamp;
     }
@@ -293,6 +295,124 @@ service cloud.firestore {
         isValidId(data.postId) && data.postId == postId &&
         isValidId(data.userId) && data.userId == userId &&
         data.createdAt is timestamp;
+    }
+
+    function isValidFeedbackMessage(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'fromRole', 'authorId', 'authorName',
+          'tag', 'text', 'readByCoach', 'readByAlumno', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'fromRole', 'authorId', 'authorName',
+          'tag', 'text', 'readByCoach', 'readByAlumno', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.fromRole in ['coach', 'alumno'] &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+        data.readByCoach is bool &&
+        data.readByAlumno is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCoachMeta(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'nutNote', 'injury', 'areas', 'deloadActive', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'nutNote', 'injury', 'areas', 'deloadActive', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.nutNote is string && data.nutNote.size() <= 400 &&
+        data.injury is string && data.injury.size() <= 300 &&
+        data.areas is list && data.areas.size() <= 6 &&
+        data.areas.hasOnly(['pecho', 'espalda', 'piernas', 'hombros', 'brazos', 'abdomen']) &&
+        (data.areas.size() == 0 || (data.areas[0] is string && data.areas[0].size() <= 30)) &&
+        data.deloadActive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChallenge(data) {
+      return data.keys().hasAll([
+          'month', 'title', 'desc', 'type', 'target',
+          'membersCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'month', 'title', 'desc', 'type', 'target',
+          'membersCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidMonthKey(data.month) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 70 &&
+        data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 140 &&
+        data.type in ['checkins', 'volume'] &&
+        data.target is int && data.target >= 1 && data.target <= 500000 &&
+        data.membersCount is int && data.membersCount >= 0 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChallengeParticipant(data, challengeId, userId) {
+      return data.keys().hasAll(['challengeId', 'userId', 'createdAt']) &&
+        data.keys().hasOnly(['challengeId', 'userId', 'createdAt']) &&
+        isValidId(data.challengeId) && data.challengeId == challengeId &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidGymBrand(data) {
+      return data.keys().hasAll([
+          'name', 'accent', 'hours', 'whatsapp', 'logo', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'accent', 'hours', 'whatsapp', 'logo', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.accent is string && data.accent.size() == 7 && data.accent.matches('^#[0-9a-fA-F]{6}$') &&
+        data.hours is string && data.hours.size() <= 120 &&
+        data.whatsapp is string && data.whatsapp.size() <= 25 &&
+        data.logo is string && data.logo.size() <= 40000 &&
+        (data.logo.size() == 0 || data.logo.matches('^data:image/.+')) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserWellness(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'goals', 'todayDate', 'todayWaterMl', 'todayMeals',
+          'profileJson', 'recoveryJson', 'cardioJson', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'goals', 'todayDate', 'todayWaterMl', 'todayMeals',
+          'profileJson', 'recoveryJson', 'cardioJson', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.goals is map &&
+        data.goals.keys().hasAll(['kcal', 'prot', 'waterMl']) &&
+        data.goals.keys().hasOnly(['kcal', 'prot', 'waterMl']) &&
+        data.goals.kcal is int && data.goals.kcal >= 800 && data.goals.kcal <= 8000 &&
+        data.goals.prot is int && data.goals.prot >= 30 && data.goals.prot <= 400 &&
+        data.goals.waterMl is int && data.goals.waterMl >= 500 && data.goals.waterMl <= 8000 &&
+        isValidOptionalDateStr(data.todayDate) &&
+        data.todayWaterMl is int && data.todayWaterMl >= 0 && data.todayWaterMl <= 10000 &&
+        data.todayMeals is list && data.todayMeals.size() <= 20 && (
+          data.todayMeals.size() == 0 || (
+            data.todayMeals[0] is map &&
+            data.todayMeals[0].keys().hasAll(['id', 'n', 'kcal', 'prot']) &&
+            data.todayMeals[0].keys().hasOnly(['id', 'n', 'kcal', 'prot']) &&
+            data.todayMeals[0].id is string && data.todayMeals[0].id.size() >= 1 && data.todayMeals[0].id.size() <= 64 &&
+            data.todayMeals[0].n is string && data.todayMeals[0].n.size() >= 1 && data.todayMeals[0].n.size() <= 80 &&
+            data.todayMeals[0].kcal is number && data.todayMeals[0].kcal >= 0 && data.todayMeals[0].kcal <= 5000 &&
+            data.todayMeals[0].prot is number && data.todayMeals[0].prot >= 0 && data.todayMeals[0].prot <= 300
+          )
+        ) &&
+        data.profileJson is string && data.profileJson.size() <= 1500 &&
+        data.recoveryJson is string && data.recoveryJson.size() <= 3000 &&
+        data.cardioJson is string && data.cardioJson.size() <= 4000 &&
+        data.updatedAt is timestamp;
     }
 
     // =========================================================================
@@ -478,6 +598,116 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isAdmin() && isValidId(userId) && isValidDateStr(dateId);
       }
+
+      // --- COACH-STUDENT MESSAGES SUBCOLLECTION ---
+      match /messages/{messageId} {
+        allow get: if isVerified() && isValidId(userId) && isValidId(messageId) &&
+          (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && isValidId(userId) &&
+          existing().userId == userId &&
+          (isOwner(userId) || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isValidFeedbackMessage(incoming(), userId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            (isOwner(userId) && incoming().fromRole == 'alumno' &&
+              incoming().readByAlumno == true && incoming().readByCoach == false) ||
+            (isAdmin() && incoming().fromRole == 'coach' &&
+              incoming().readByCoach == true && incoming().readByAlumno == false)
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isValidFeedbackMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().fromRole == existing().fromRole &&
+          incoming().authorId == existing().authorId &&
+          incoming().authorName == existing().authorName &&
+          incoming().tag == existing().tag &&
+          incoming().text == existing().text &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['readByAlumno', 'updatedAt'])) ||
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['readByCoach', 'updatedAt']))
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(messageId);
+      }
+
+      // --- COACH METADATA (Nutrition Note, Injuries, Deload) ---
+      match /coachMeta/{metaId} {
+        allow get: if isVerified() && isValidId(userId) && metaId == 'current' &&
+          (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isAdmin() &&
+          isValidId(userId) &&
+          metaId == 'current' &&
+          isValidCoachMeta(incoming(), userId) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isAdmin() &&
+          isValidId(userId) &&
+          metaId == 'current' &&
+          isValidCoachMeta(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nutNote', 'injury', 'areas', 'deloadActive', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isAdmin() && isValidId(userId) && metaId == 'current';
+      }
+
+      // --- USER WELLNESS & PRO STATE (Hydration, Meals, Goals, Profile, Recovery, Cardio) ---
+      match /wellness/{docId} {
+        allow get: if isVerified() && isValidId(userId) && docId == 'current' &&
+          (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          docId == 'current' &&
+          isValidUserWellness(incoming(), userId) &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin()) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          docId == 'current' &&
+          isValidUserWellness(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'goals', 'todayDate', 'todayWaterMl', 'todayMeals',
+            'profileJson', 'recoveryJson', 'cardioJson', 'updatedAt'
+          ]) &&
+          (isOwner(userId) || isAdmin()) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isAdmin() && isValidId(userId) && docId == 'current';
+      }
+    }
+
+    // --- GYM BRANDING (Coach-Managed, Read by All Verified Members) ---
+    match /gym/{docId} {
+      allow get: if isVerified() && docId == 'brand';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        docId == 'brand' &&
+        isValidGymBrand(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        docId == 'brand' &&
+        isValidGymBrand(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'accent', 'hours', 'whatsapp', 'logo', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
     }
 
     // --- MONTHLY RANKINGS (Non-PII Split Collection for Leaderboard) ---
@@ -574,7 +804,7 @@ service cloud.firestore {
         isValidGymClass(incoming()) &&
         incoming().createdBy == existing().createdBy &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'dow', 'time', 'cap']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'dow', 'time', 'cap', 'coach', 'note']);
       allow delete: if isAdmin() && isValidId(classId);
 
       match /bookings/{bookingId} {
@@ -672,6 +902,70 @@ service cloud.firestore {
               exists(/databases/$(database)/documents/posts/$(postId)) &&
               getAfter(/databases/$(database)/documents/posts/$(postId)).data.likesCount ==
                 get(/databases/$(database)/documents/posts/$(postId)).data.likesCount - 1
+            )
+          );
+      }
+    }
+
+    // --- MONTHLY CHALLENGES & ATOMIC PARTICIPANTS ---
+    match /challenges/{challengeId} {
+      allow get: if isVerified() && isValidId(challengeId);
+      allow list: if isVerified() && existing().createdAt > timestamp.value(0);
+      allow create: if isAdmin() &&
+        isValidId(challengeId) &&
+        isValidChallenge(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().membersCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(challengeId) &&
+        isValidChallenge(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Coach/Admin editing challenge metadata
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'month', 'title', 'desc', 'type', 'target', 'updatedAt'
+          ])) ||
+          // Tier 2: Atomic Join (+1) paired with creating /participants/{uid}
+          (incoming().diff(existing()).affectedKeys().hasOnly(['membersCount', 'updatedAt']) &&
+            incoming().membersCount == existing().membersCount + 1 &&
+            !exists(/databases/$(database)/documents/challenges/$(challengeId)/participants/$(request.auth.uid)) &&
+            existsAfter(/databases/$(database)/documents/challenges/$(challengeId)/participants/$(request.auth.uid))) ||
+          // Tier 2: Atomic Leave (-1) paired with deleting /participants/{uid}
+          (incoming().diff(existing()).affectedKeys().hasOnly(['membersCount', 'updatedAt']) &&
+            incoming().membersCount == existing().membersCount - 1 &&
+            exists(/databases/$(database)/documents/challenges/$(challengeId)/participants/$(request.auth.uid)) &&
+            !existsAfter(/databases/$(database)/documents/challenges/$(challengeId)/participants/$(request.auth.uid)))
+        );
+
+      allow delete: if isAdmin() && isValidId(challengeId);
+
+      match /participants/{userId} {
+        allow get: if isVerified() && isValidId(challengeId) && isValidId(userId) &&
+          (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && isValidId(challengeId) &&
+          (existing().userId == request.auth.uid || isAdmin());
+        allow create: if isVerified() &&
+          isValidId(challengeId) &&
+          isValidId(userId) &&
+          isValidChallengeParticipant(incoming(), challengeId, userId) &&
+          isOwner(userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/challenges/$(challengeId)) &&
+          getAfter(/databases/$(database)/documents/challenges/$(challengeId)).data.membersCount ==
+            get(/databases/$(database)/documents/challenges/$(challengeId)).data.membersCount + 1;
+        allow update: if false;
+        allow delete: if isVerified() &&
+          isValidId(challengeId) &&
+          isValidId(userId) &&
+          (isOwner(userId) || isAdmin()) && (
+            isAdmin() || (
+              exists(/databases/$(database)/documents/challenges/$(challengeId)) &&
+              getAfter(/databases/$(database)/documents/challenges/$(challengeId)).data.membersCount ==
+                get(/databases/$(database)/documents/challenges/$(challengeId)).data.membersCount - 1
             )
           );
       }

@@ -17,16 +17,19 @@ function getBrand(){
  }catch(e){}
  return Object.assign({},DEFAULT_BRAND);
 }
-function saveBrand(cfg){
+function saveBrand(cfg,skipCloud){
  const clean={
   name:String(cfg.name||DEFAULT_BRAND.name).trim().slice(0,40)||DEFAULT_BRAND.name,
   accent:/^#[0-9a-fA-F]{6}$/.test(cfg.accent||'')?cfg.accent:DEFAULT_BRAND.accent,
   hours:String(cfg.hours||'').trim().slice(0,120),
   whatsapp:String(cfg.whatsapp||'').replace(/[^\d+ -]/g,'').trim().slice(0,25),
-  logo:typeof cfg.logo==='string'&&cfg.logo.startsWith('data:image/')?cfg.logo:''
+  logo:typeof cfg.logo==='string'&&cfg.logo.startsWith('data:image/')&&cfg.logo.length<=40000?cfg.logo:''
  };
  try{localStorage.setItem(BRAND_KEY,JSON.stringify(clean))}catch(e){toast('No se pudo guardar la marca (imagen muy grande)')}
  applyBrand();
+ if(!skipCloud&&typeof isCloud==='function'&&isCloud()&&window.me&&window.me.role==='coach'&&window.FB&&FB.saveGymBrand){
+  FB.saveGymBrand(clean).catch(()=>{});
+ }
  return clean;
 }
 function applyBrand(){
@@ -48,6 +51,25 @@ function setWeeklyGoal(uid_,days){
  p[uid_]=Object.assign({},p[uid_],{weeklyGoal:d});
  try{localStorage.setItem(PREFS_KEY,JSON.stringify(p))}catch(e){}
  return d;
+}
+function getBodyWeightGoal(uid_){
+ const p=getAllPrefs(),v_=p[uid_]&&p[uid_].weightGoalKg;
+ if(v_>0&&v_<=500)return +v_;
+ if(typeof getUserPro==='function'){
+  const pr=getUserPro(uid_).profile;
+  if(pr&&pr.weightGoalKg>0&&pr.weightGoalKg<=500)return +pr.weightGoalKg;
+ }
+ return 0;
+}
+function setBodyWeightGoal(uid_,kg){
+ const val=kg>0&&kg<=500?+(+kg).toFixed(1):0;
+ const p=getAllPrefs();
+ p[uid_]=Object.assign({},p[uid_],{weightGoalKg:val});
+ try{localStorage.setItem(PREFS_KEY,JSON.stringify(p))}catch(e){}
+ if(typeof updateUserPro==='function'){
+  updateUserPro(uid_,u=>{u.profile=Object.assign({},u.profile||{},{weightGoalKg:val})});
+ }
+ return val;
 }
 
 function getBodyExtStore(){

@@ -38,9 +38,11 @@ function vHome(){
    <div class="card-head"><h2 class="card-head-title">Ajustes y plan</h2></div>
    <div class="card-body" style="padding-top:6px;padding-bottom:6px">
     <div class="action-list">
+     <button type="button" class="action-row" data-a="editprofile"><div><b>Mi perfil</b><br><small>${esc(me.name)}${me.phone?' · '+esc(me.phone):' · Agrega tu WhatsApp'}</small></div><span class="chev">Editar</span></button>
      <button type="button" class="action-row" data-a="onboard"><div><b>Plan y macros personalizados</b><br><small>Recalcula calorías, proteína, agua y rutina ideal</small></div><span class="chev">›</span></button>
      <button type="button" class="action-row" data-a="progunit"><div><b>Unidad de peso</b><br><small>Actual: ${u}</small></div><span class="chev">${u}</span></button>
      <button type="button" class="action-row" data-a="theme"><div><b>Apariencia</b><br><small>Tema ${isLight?'claro':'oscuro'}</small></div><span class="chev">Cambiar</span></button>
+     ${typeof canInstallApp==='function'&&canInstallApp()?`<button type="button" class="action-row" data-a="installapp"><div><b>Instalar app en el teléfono</b><br><small>Acceso directo sin barras del navegador</small></div><span class="chev">Instalar</span></button>`:''}
      <button type="button" class="action-row" data-a="backup"><div><b>Respaldo local</b><br><small>Exportar o restaurar copia (.json)</small></div><span class="chev">›</span></button>
     </div>
    </div>
@@ -71,11 +73,12 @@ function vHome(){
     :`<div class="row"><p class="mut" style="margin:0">Día libre. Puedes descansar o elegir un plan en Rutina.</p><button type="button" class="ghost sm" data-a="tab" data-i="rut">Ver semana</button></div>`}
   </div>
  </article>
+ ${typeof vNextClassCard==='function'?vNextClassCard():''}
  <section class="quick-strip" aria-label="Métricas rápidas">
-  <button type="button" class="q-tile" data-a="subtab" data-g="home" data-i="wellness">
+  <div class="q-tile" role="button" tabindex="0" data-a="subtab" data-g="home" data-i="wellness">
    <div class="q-head"><span class="q-lbl">Agua hoy</span>${UI_SVG.drop}</div>
-   <div class="q-foot"><span class="q-val">${waterL}</span><span class="q-sub">${tw.prot}g prot.</span></div>
-  </button>
+   <div class="q-foot"><span class="q-val">${waterL}</span><div class="q-foot-row"><span class="q-sub">${tw.prot}g prot.</span><button type="button" class="q-mini-btn" data-a="addwater" data-i="250" aria-label="Sumar 250 ml de agua">+250</button></div></div>
+  </div>
   <button type="button" class="q-tile hi" data-a="tab" data-i="prog">
    <div class="q-head"><span class="q-lbl">Racha</span>${UI_SVG.flame}</div>
    <div class="q-foot"><span class="q-val">${st} sem</span><span class="q-sub">${thisWeekCount(me.id)}/${getWeeklyGoal(me.id)} días</span></div>
@@ -101,35 +104,52 @@ function vPay(){
 
  if(sub==='inbox'){
   const brand=getBrand();
-  const inboxHtml=vCoachInboxCard()||'<div class="card"><small>No hay conversaciones activas con alumnos todavía.</small></div>';
-  const retHtml=inactive.length?`<div class="card">
-   <div class="row"><b>Alertas de retención (+7 días sin venir)</b><small class="num">${inactive.length}</small></div>
-   <div style="margin-top:6px">${inactive.slice(0,10).map(({u,last,daysAway})=>{
+  const inboxHtml=vCoachInboxCard()||'<article class="card-box"><div class="card-head"><h2 class="card-head-title">Buzón de alumnos</h2></div><div class="card-body"><small>No hay conversaciones activas con alumnos todavía.</small></div></article>';
+  const retHtml=inactive.length?`<article class="card-box">
+   <div class="card-head"><h2 class="card-head-title">Alertas de retención (+7 días)</h2><span class="card-tag">${inactive.length}</span></div>
+   <div class="card-body" style="gap:0">${inactive.slice(0,10).map(({u,last,daysAway})=>{
     const wa=u.phone?`<a class="ghost sm" target="_blank" rel="noopener" href="https://wa.me/${u.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+u.name+', te extrañamos en '+brand.name+'. ¿Cómo vas? ¡Te esperamos esta semana!')}">WhatsApp</a>`:'';
     return `<div class="alert-row">
      <div style="min-width:0"><b>${esc(u.name)}</b><br><small>${last?'Última vez hace '+daysAway+' días ('+fmtShort(last)+')':'Sin asistencias aún'}</small></div>
      <span style="display:flex;gap:6px;flex-shrink:0">${wa}<button type="button" class="ghost sm" data-a="stu" data-i="${u.id}">Ficha</button></span>
     </div>`;
    }).join('')}</div>
-  </div>`:'<div class="card"><b>Retención al día</b><br><small>Todos tus alumnos han entrenado en los últimos 7 días.</small></div>';
+  </article>`:'<article class="card-box"><div class="card-head"><h2 class="card-head-title">Retención al día</h2><span class="pill ok">OK</span></div><div class="card-body"><small>Todos tus alumnos han entrenado en los últimos 7 días.</small></div></article>';
   return head+inboxHtml+retHtml;
  }
 
  const q=norm(stuSearch),brand=getBrand();
+ const inactiveSet=new Set(inactive.map(x=>x.u.id));
  const L=al
-  .filter(u=>pf==='all'||status(u).c===pf)
+  .filter(u=>pf==='all'||(pf==='idle'?inactiveSet.has(u.id):status(u).c===pf))
   .filter(u=>!q||norm(u.name).includes(q)||norm(u.email).includes(q))
   .sort((a,b)=>left(a)-left(b));
+ const filters=[
+  ['all','Todos'],
+  ['ok','Activos'],
+  ['warn','Por vencer'+(c.warn?' ('+c.warn+')':'')],
+  ['bad','Vencidos'+(c.bad?' ('+c.bad+')':'')],
+  ['idle','Inactivos'+(inactive.length?' ('+inactive.length+')':'')]
+ ];
  return head+`
- <div class="card stats"><div><b class="num" style="color:var(--ok)">${c.ok}</b><small>activos</small></div><div><b class="num" style="color:var(--warn)">${c.warn}</b><small>por vencer</small></div><div><b class="num" style="color:var(--bad)">${c.bad}</b><small>vencidos</small></div></div>
- <div class="card row"><small>Ingresos de este mes</small><b class="num" style="font-size:20px">${money(inc)}</b></div>
+ <article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Resumen de membresías</h2><span class="card-tag">${money(inc)} mes</span></div>
+  <div class="card-body"><div class="stats"><div><b class="num" style="color:var(--ok)">${c.ok}</b><small>activos</small></div><div><b class="num" style="color:var(--warn)">${c.warn}</b><small>por vencer</small></div><div><b class="num" style="color:var(--bad)">${c.bad}</b><small>vencidos</small></div></div></div>
+ </article>
  <input id="stu-search" type="search" placeholder="Buscar alumno por nombre o correo..." value="${esc(stuSearch)}">
- <div class="days">${[['all','Todos'],['ok','Activos'],['warn','Por vencer'],['bad','Vencidos']].map(f=>`<button class="chip ${pf===f[0]?'on':''}" data-a="pf" data-i="${f[0]}">${f[1]}</button>`).join('')}</div>`+
+ <div class="days">${filters.map(f=>`<button class="chip ${pf===f[0]?'on':''}" data-a="pf" data-i="${f[0]}">${f[1]}</button>`).join('')}</div>`+
  (L.map(u=>{const s=status(u),lastSeen=lastActiveDate(u.id),away=lastSeen?diff(lastSeen,td()):999;
+ const stW=streak(u.id),mCk=monthCk(u.id);
+ const seenTxt=!lastSeen?'Sin actividad':away===0?'Entrenó hoy':away===1?'Ayer':'Hace '+away+'d';
  const wa=u.phone&&s.c!=='ok'?`<a class="ghost sm" target="_blank" rel="noopener" href="https://wa.me/${u.phone.replace(/\D/g,'')}?text=${encodeURIComponent('Hola '+u.name+', tu membresía en '+brand.name+' '+(s.c==='bad'?'venció':'vence pronto')+'. ¿Te esperamos para renovarla?')}">Recordar por WhatsApp</a>`:'';
- return `<div class="card mem ${s.c}"><div class="row"><div><b>${esc(u.name)}</b><br><small>${esc(u.email)}${away>=7&&lastSeen?' · Sin venir hace '+away+' d':''}</small></div><span class="pill ${s.c}">${s.t}</span></div>
- <div class="dates"><div><small>Último pago</small><b>${u.last?fmt(u.last):'—'}</b></div><div><small>Vence</small><b>${u.last?fmt(addD(u.last,u.days||30)):'—'}</b></div></div>
- <div class="row" style="margin-top:12px"><button class="btn" data-a="paym" data-i="${u.id}">Registrar pago${u.price?' ('+money(u.price)+')':''}</button><button class="ghost" data-a="stu" data-i="${u.id}" aria-label="Ver progreso y rutina">Ficha</button><button class="ghost" data-a="hist" data-i="${u.id}" aria-label="Historial de pagos">Pagos</button><button class="ghost" data-a="cfg" data-i="${u.id}" aria-label="Configurar alumno">⚙</button></div>${wa?`<div style="margin-top:8px">${wa}</div>`:''}</div>`}).join('')||'<p class="mut">No hay alumnos que coincidan con este filtro.</p>');
+ return `<article class="card-box mem ${s.c}">
+  <div class="card-head"><div style="min-width:0"><h2 class="card-head-title">${esc(u.name)}</h2><small>${esc(u.email)}</small></div><span class="pill ${s.c}">${s.t}</span></div>
+  <div class="card-body">
+   <div class="dates" style="margin-top:0"><div><small>Último pago</small><b>${u.last?fmt(u.last):'—'}</b></div><div><small>Vence</small><b>${u.last?fmt(addD(u.last,u.days||30)):'—'}</b></div></div>
+   <div class="stu-meta-bar"><span>Racha <b>${stW} sem</b></span><span>Mes <b>${mCk} días</b></span><span>Última <b${away>=7?' style="color:var(--warn)"':''}>${seenTxt}</b></span></div>
+   <div class="row"><button class="btn" data-a="paym" data-i="${u.id}">Registrar pago${u.price?' ('+money(u.price)+')':''}</button><button class="ghost" data-a="stu" data-i="${u.id}" aria-label="Ver progreso y rutina">Ficha</button><button class="ghost" data-a="hist" data-i="${u.id}" aria-label="Historial de pagos">Pagos</button><button class="ghost" data-a="cfg" data-i="${u.id}" aria-label="Configurar alumno">⚙</button></div>${wa?`<div>${wa}</div>`:''}
+  </div>
+ </article>`}).join('')||'<div class="card"><small>No hay alumnos que coincidan con este filtro.</small></div>');
 }
 function newStudentModal(){
  modal('Nuevo alumno',`<label>Nombre completo<input id="sn" maxlength="80" placeholder="Ej: Ana López"></label>
@@ -153,6 +173,33 @@ function newStudentModal(){
  const sel=$('#spl');
  if(sel)sel.addEventListener('change',()=>{const pl=db.plans.find(p=>p.id===sel.value);if(pl){if($('#sdy'))$('#sdy').value=pl.days;if($('#spr'))$('#spr').value=pl.price}});
 }
+function whatsappReceiptUrl(u,pay){
+ const digits=String((u&&u.phone)||'').replace(/\D/g,'');
+ if(!digits)return '';
+ const brand=getBrand();
+ const expDate=u.last?fmt(addD(u.last,u.days||30)):'—';
+ const msg=`Hola ${u.name}, confirmamos tu pago en ${brand.name}:\n• Monto: ${money(pay.amt)}\n• Método: ${pay.m}\n• Fecha: ${fmt(pay.d)}\n• Membresía vigente hasta: ${expDate}\n¡Gracias por entrenar con nosotros!`;
+ return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+}
+function editMyProfileModal(){
+ if(!me)return;
+ modal('Editar mi perfil',`
+  <label>Tu nombre visible<input id="pf-n" maxlength="80" value="${esc(me.name||'')}"></label>
+  <label>Tu WhatsApp con código de país (opcional)<input id="pf-p" type="tel" maxlength="30" placeholder="5215512345678" value="${esc(me.phone||'')}"></label>
+  <small class="mut">Tu coach podrá enviarte recordatorios y comprobantes de pago si agregas tu número.</small>
+ `,'Guardar cambios',async()=>{
+  const name=v('pf-n').trim().slice(0,80);
+  const phone=v('pf-p').replace(/[^\d+ -]/g,'').trim().slice(0,30);
+  if(!name)return toast('Escribe tu nombre');
+  me.name=name;
+  me.phone=phone;
+  const uObj=db.users.find(x=>x.id===me.id);
+  if(uObj){uObj.name=name;uObj.phone=phone}
+  closeM();render();toast('Perfil actualizado');
+  if(isCloud()&&window.FB&&FB.updateMyProfile)await FB.updateMyProfile(name,phone).catch(()=>{});
+  else saveLocal();
+ });
+}
 function payModal(studentId){
  const u=db.users.find(x=>x.id===studentId);if(!u)return;
  modal('Registrar pago · '+esc(u.name),`<label>Monto<input id="pm-amt" type="number" min="0" max="1000000" step="any" value="${u.price||0}"></label>
@@ -164,8 +211,22 @@ function payModal(studentId){
   (u.hist=u.hist||[]).push(pay);
   u.hist.sort((a,b)=>a.d.localeCompare(b.d));
   u.last=u.hist[u.hist.length-1].d;
-  closeM();render();toast('Pago registrado. Vence el '+fmt(addD(u.last,u.days||30)));
-  if(isCloud())await FB.registerPayment(u,pay).catch(()=>{});else saveLocal();
+  const exp=fmt(addD(u.last,u.days||30));
+  if(isCloud())FB.registerPayment(u,pay).catch(()=>{});else saveLocal();
+  render();
+  const waUrl=whatsappReceiptUrl(u,pay);
+  if(waUrl){
+   modal('Pago registrado ✓',`
+    <div class="card-box"><div class="card-body">
+     <div class="row"><small>Alumno</small><b>${esc(u.name)}</b></div>
+     <div class="row"><small>Monto</small><b class="num" style="color:var(--ok)">${money(pay.amt)} · ${esc(pay.m)}</b></div>
+     <div class="row"><small>Nuevo vencimiento</small><b>${exp}</b></div>
+    </div></div>
+    <a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${waUrl}">Enviar comprobante por WhatsApp ↗</a>
+   `,'Listo',()=>{closeM();render()});
+  }else{
+   closeM();toast('Pago registrado. Vence el '+exp);
+  }
  });
 }
 async function openHistModal(studentId){
@@ -174,6 +235,7 @@ async function openHistModal(studentId){
  const h=(u.hist||[]).slice().reverse();
  modal('Pagos de '+esc(u.name),h.length?`<table><tr><th>Fecha</th><th>Monto</th><th>Método</th><th></th></tr>${h.map((p,idx)=>{
   const pid=p.id||String(idx);
-  return `<tr><td>${fmt(p.d)}</td><td>${money(p.amt)}</td><td>${esc(p.m)}</td><td style="text-align:right"><button class="ghost sm red" data-a="delpay" data-i="${esc(u.id)}|${esc(pid)}|${esc(p.d)}|${p.amt}" aria-label="Anular pago">✕</button></td></tr>`;
+  const wa=whatsappReceiptUrl(u,p);
+  return `<tr><td>${fmt(p.d)}</td><td class="num">${money(p.amt)}</td><td>${esc(p.m)}</td><td style="text-align:right;white-space:nowrap">${wa?`<a class="ghost sm" style="margin-right:4px" target="_blank" rel="noopener" href="${wa}" title="Enviar recibo por WhatsApp">WA</a>`:''}<button class="ghost sm red" data-a="delpay" data-i="${esc(u.id)}|${esc(pid)}|${esc(p.d)}|${p.amt}" aria-label="Anular pago">✕</button></td></tr>`;
  }).join('')}</table>`:'<p class="mut">Sin pagos registrados.</p>');
 }

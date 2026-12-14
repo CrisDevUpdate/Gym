@@ -249,8 +249,77 @@ async function ensureUserProfile(fbUser, isAdminUser) {
   return userDocToApp(data);
 }
 
+function hydrateStudentCloudExtras(targetUid, messages, coachMeta, wellnessDoc) {
+  if (Array.isArray(messages) && typeof window.getMsgStore === 'function' && typeof window.saveMsgStore === 'function') {
+    const store = window.getMsgStore();
+    store[targetUid] = messages.slice(-50);
+    window.saveMsgStore(store);
+  }
+  if (coachMeta) {
+    if (typeof window.getWellStore === 'function' && typeof window.getUserWell === 'function' && typeof window.saveWellStore === 'function') {
+      const wStore = window.getWellStore();
+      const uw = window.getUserWell(targetUid);
+      uw.coachNote = coachMeta.nutNote || '';
+      wStore[targetUid] = uw;
+      window.saveWellStore(wStore);
+    }
+    if (typeof window.updateStudentClinic === 'function') {
+      window.updateStudentClinic(targetUid, (cur) => {
+        cur.injury = coachMeta.injury || '';
+        cur.areas = Array.isArray(coachMeta.areas) ? coachMeta.areas.slice(0, 6) : [];
+        cur.deloadActive = Boolean(coachMeta.deloadActive);
+      });
+    }
+  }
+  if (wellnessDoc) {
+    if (typeof window.getWellStore === 'function' && typeof window.getUserWell === 'function' && typeof window.saveWellStore === 'function') {
+      const wStore = window.getWellStore();
+      const uw = window.getUserWell(targetUid);
+      if (wellnessDoc.goals && typeof wellnessDoc.goals === 'object') {
+        uw.goals = {
+          kcal: Number(wellnessDoc.goals.kcal) || 2200,
+          prot: Number(wellnessDoc.goals.prot) || 140,
+          waterMl: Number(wellnessDoc.goals.waterMl) || 2500,
+        };
+      }
+      if (wellnessDoc.todayDate) {
+        uw.days = uw.days || {};
+        uw.days[wellnessDoc.todayDate] = {
+          waterMl: Number(wellnessDoc.todayWaterMl) || 0,
+          meals: Array.isArray(wellnessDoc.todayMeals) ? wellnessDoc.todayMeals : [],
+        };
+      }
+      wStore[targetUid] = uw;
+      window.saveWellStore(wStore);
+    }
+    if (typeof window.updateUserPro === 'function') {
+      window.updateUserPro(
+        targetUid,
+        (u) => {
+          if (wellnessDoc.profileJson) {
+            try { u.profile = JSON.parse(wellnessDoc.profileJson); } catch (e) {}
+          }
+          if (wellnessDoc.recoveryJson) {
+            try {
+              const rec = JSON.parse(wellnessDoc.recoveryJson);
+              if (rec && typeof rec === 'object') u.recovery = Object.assign({}, u.recovery || {}, rec);
+            } catch (e) {}
+          }
+          if (wellnessDoc.cardioJson) {
+            try {
+              const car = JSON.parse(wellnessDoc.cardioJson);
+              if (Array.isArray(car)) u.cardio = car;
+            } catch (e) {}
+          }
+        },
+        true
+      );
+    }
+  }
+}
+
 async function loadUserSubcollections(targetUid) {
-  const [rutSnap, logsSnap, bodySnap, ckSnap, paySnap] = await Promise.all([
+  const [rutSnap, logsSnap, bodySnap, ckSnap, paySnap, msgSnap, metaSnap, wellSnap] = await Promise.all([
     getDoc(doc(fsDb, 'users', targetUid, 'routines', 'current')).catch((err) =>
       handleFirestoreError(err, OperationType.GET, `users/${targetUid}/routines/current`)
     ),
@@ -273,6 +342,17 @@ async function loadUserSubcollections(targetUid) {
       query(collection(fsDb, 'users', targetUid, 'payments'), where('userId', '==', targetUid), limit(50))
     ).catch((err) =>
       handleFirestoreError(err, OperationType.LIST, `users/${targetUid}/payments`)
+    ),
+    getDocs(
+      query(collection(fsDb, 'users', targetUid, 'messages'), where('userId', '==', targetUid), limit(50))
+    ).catch((err) =>
+      handleFirestoreError(err, OperationType.LIST, `users/${targetUid}/messages`)
+    ),
+    getDoc(doc(fsDb, 'users', targetUid, 'coachMeta', 'current')).catch((err) =>
+      handleFirestoreError(err, OperationType.GET, `users/${targetUid}/coachMeta/current`)
+    ),
+    getDoc(doc(fsDb, 'users', targetUid, 'wellness', 'current')).catch((err) =>
+      handleFirestoreError(err, OperationType.GET, `users/${targetUid}/wellness/current`)
     ),
   ]);
 
@@ -316,7 +396,29 @@ async function loadUserSubcollections(targetUid) {
         .sort((a, b) => a.d.localeCompare(b.d))
     : [];
 
-  return { routine, logsByExercise, bodyLogs, checkins, payments };
+  const messages = msgSnap
+    ? msgSnap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            fromRole: data.fromRole || 'alumno',
+            by: data.authorName || 'Usuario',
+            tag: data.tag || 'General',
+            text: data.text || '',
+            ts: tsToMs(data.createdAt),
+            readByCoach: Boolean(data.readByCoach),
+            readByAlumno: Boolean(data.readByAlumno),
+          };
+        })
+        .sort((a, b) => a.ts - b.ts)
+    : [];
+
+  const coachMeta = metaSnap && metaSnap.exists() ? metaSnap.data() : null;
+  const wellnessDoc = wellSnap && wellSnap.exists() ? wellSnap.data() : null;
+  hydrateStudentCloudExtras(targetUid, messages, coachMeta, wellnessDoc);
+
+  return { routine, logsByExercise, bodyLogs, checkins, payments, messages, coachMeta, wellnessDoc };
 }
 
 async function loadAllData(fbUser) {
@@ -325,7 +427,7 @@ async function loadAllData(fbUser) {
   const uid = currentUser.id;
   const monthKey = window.td().slice(0, 7);
 
-  const [myData, tplSnap, planSnap, libSnap, clsSnap, postSnap, rankSnap, usersSnap] =
+  const [myData, tplSnap, planSnap, libSnap, clsSnap, postSnap, rankSnap, chalSnap, brandSnap, usersSnap] =
     await Promise.all([
       loadUserSubcollections(uid),
       getDocs(query(collection(fsDb, 'templates'), where('name', '>=', ''), limit(30))).catch((err) =>
@@ -358,12 +460,27 @@ async function loadAllData(fbUser) {
       ).catch((err) =>
         handleFirestoreError(err, OperationType.LIST, `monthlyRankings/${monthKey}/entries`)
       ),
+      getDocs(
+        query(
+          collection(fsDb, 'challenges'),
+          where('createdAt', '>', Timestamp.fromMillis(0)),
+          orderBy('createdAt', 'desc'),
+          limit(20)
+        )
+      ).catch((err) => handleFirestoreError(err, OperationType.LIST, 'challenges')),
+      getDoc(doc(fsDb, 'gym', 'brand')).catch((err) =>
+        handleFirestoreError(err, OperationType.GET, 'gym/brand')
+      ),
       isAdminUser
         ? getDocs(
             query(collection(fsDb, 'users'), where('role', 'in', ['alumno', 'coach']), limit(100))
           ).catch((err) => handleFirestoreError(err, OperationType.LIST, 'users'))
         : Promise.resolve(null),
     ]);
+
+  if (brandSnap && brandSnap.exists() && typeof window.saveBrand === 'function') {
+    window.saveBrand(brandSnap.data(), true);
+  }
 
   currentUser.hist = myData.payments;
 
@@ -372,10 +489,11 @@ async function loadAllData(fbUser) {
     : [currentUser];
 
   if (isAdminUser) {
-    // Hydrate monthly payments for students with recent payment in current month
-    const paidThisMonth = users.filter((u) => u.role === 'alumno' && u.last && u.last.startsWith(monthKey));
-    await Promise.all(
-      paidThisMonth.map(async (u) => {
+    // Hydrate monthly payments & recent inbox messages for students
+    const students = users.filter((u) => u.role === 'alumno');
+    const paidThisMonth = students.filter((u) => u.last && u.last.startsWith(monthKey));
+    await Promise.all([
+      ...paidThisMonth.map(async (u) => {
         try {
           const ps = await getDocs(
             query(collection(fsDb, 'users', u.id, 'payments'), where('userId', '==', u.id), limit(30))
@@ -391,8 +509,62 @@ async function loadAllData(fbUser) {
         } catch (err) {
           handleFirestoreError(err, OperationType.LIST, `users/${u.id}/payments`);
         }
+      }),
+      ...students.slice(0, 25).map(async (u) => {
+        try {
+          const ms = await getDocs(
+            query(collection(fsDb, 'users', u.id, 'messages'), where('userId', '==', u.id), limit(25))
+          );
+          const msgs = ms.docs
+            .map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                fromRole: data.fromRole || 'alumno',
+                by: data.authorName || 'Usuario',
+                tag: data.tag || 'General',
+                text: data.text || '',
+                ts: tsToMs(data.createdAt),
+                readByCoach: Boolean(data.readByCoach),
+                readByAlumno: Boolean(data.readByAlumno),
+              };
+            })
+            .sort((a, b) => a.ts - b.ts);
+          hydrateStudentCloudExtras(u.id, msgs, null);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, `users/${u.id}/messages`);
+        }
+      }),
+    ]);
+  }
+
+  // Hydrate monthly challenges from Firestore into local challenge store
+  if (chalSnap && typeof window.saveChallenges === 'function') {
+    const challenges = await Promise.all(
+      chalSnap.docs.map(async (d) => {
+        const data = d.data();
+        let joinedByMe = false;
+        if ((data.membersCount || 0) > 0) {
+          try {
+            const pDoc = await getDoc(doc(fsDb, 'challenges', d.id, 'participants', uid));
+            joinedByMe = pDoc.exists();
+          } catch (err) {
+            handleFirestoreError(err, OperationType.GET, `challenges/${d.id}/participants/${uid}`);
+          }
+        }
+        return {
+          id: d.id,
+          month: data.month || monthKey,
+          title: data.title || 'Reto',
+          desc: data.desc || '',
+          type: data.type === 'volume' ? 'volume' : 'checkins',
+          target: data.target || 12,
+          membersCount: data.membersCount || 0,
+          members: joinedByMe ? [uid] : [],
+        };
       })
     );
+    window.saveChallenges(challenges);
   }
 
   const templates = tplSnap.docs.map((d) => ({
@@ -493,6 +665,7 @@ async function loadAllData(fbUser) {
     rankings,
   };
   window.me = users.find((u) => u.id === uid) || currentUser;
+  if (typeof window.restoreWkSess === 'function') window.restoreWkSess();
 }
 
 const FB = {
@@ -576,6 +749,21 @@ const FB = {
     try {
       await updateDoc(doc(fsDb, 'users', uid), {
         unit: unit === 'lb' ? 'lb' : 'kg',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  },
+
+  async updateMyProfile(name, phone) {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    const path = `users/${uid}`;
+    try {
+      await updateDoc(doc(fsDb, 'users', uid), {
+        name: clampStr(name, 80) || 'Miembro',
+        phone: clampStr(phone, 30),
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
@@ -926,6 +1114,8 @@ const FB = {
         dow: clampInt(cls.dow, 0, 6, 0),
         time: /^\d{2}:\d{2}$/.test(cls.time) ? cls.time : '18:00',
         cap: clampInt(cls.cap, 1, 200, 12),
+        coach: clampStr(cls.coach, 60),
+        note: clampStr(cls.note, 140),
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp(),
       });
@@ -942,6 +1132,8 @@ const FB = {
         dow: clampInt(cls.dow, 0, 6, 0),
         time: /^\d{2}:\d{2}$/.test(cls.time) ? cls.time : '18:00',
         cap: clampInt(cls.cap, 1, 200, 12),
+        coach: clampStr(cls.coach, 60),
+        note: clampStr(cls.note, 140),
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, path);
@@ -1060,6 +1252,217 @@ const FB = {
         });
       }
       await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  },
+
+  async sendFeedbackMessage(studentId, msg) {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !studentId || !msg) return;
+    const msgId = msg.id || `m_${Date.now().toString(36)}`;
+    const path = `users/${studentId}/messages/${msgId}`;
+    const role = msg.fromRole === 'coach' ? 'coach' : 'alumno';
+    try {
+      await setDoc(doc(fsDb, 'users', studentId, 'messages', msgId), {
+        userId: studentId,
+        fromRole: role,
+        authorId: uid,
+        authorName: clampStr(msg.by, 80) || 'Usuario',
+        tag: clampStr(msg.tag, 40) || 'General',
+        text: clampStr(msg.text, 500) || '.',
+        readByCoach: role === 'coach',
+        readByAlumno: role === 'alumno',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  },
+
+  async markMessagesReadCloud(studentId, messageIds, readerRole) {
+    if (!studentId || !Array.isArray(messageIds) || !messageIds.length) return;
+    const field = readerRole === 'coach' ? 'readByCoach' : 'readByAlumno';
+    const batch = writeBatch(fsDb);
+    messageIds.slice(0, 25).forEach((mid) => {
+      batch.update(doc(fsDb, 'users', studentId, 'messages', mid), {
+        [field]: true,
+        updatedAt: serverTimestamp(),
+      });
+    });
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${studentId}/messages`);
+    }
+  },
+
+  async saveCoachMeta(studentId) {
+    if (!studentId) return;
+    const path = `users/${studentId}/coachMeta/current`;
+    const ref = doc(fsDb, 'users', studentId, 'coachMeta', 'current');
+    const well = typeof window.getUserWell === 'function' ? window.getUserWell(studentId) : { coachNote: '' };
+    const clinic = typeof window.getStudentClinic === 'function' ? window.getStudentClinic(studentId) : { injury: '', areas: [], deloadActive: false };
+    const allowedAreas = ['pecho', 'espalda', 'piernas', 'hombros', 'brazos', 'abdomen'];
+    const cleanAreas = (Array.isArray(clinic.areas) ? clinic.areas : [])
+      .filter((a) => allowedAreas.includes(a))
+      .slice(0, 6);
+    const payload = {
+      nutNote: clampStr(well.coachNote, 400),
+      injury: clampStr(clinic.injury, 300),
+      areas: cleanAreas,
+      deloadActive: Boolean(clinic.deloadActive),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, payload);
+      } else {
+        await setDoc(ref, { userId: studentId, ...payload });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  },
+
+  async createChallenge(ch) {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !ch) return;
+    const path = `challenges/${ch.id}`;
+    try {
+      await setDoc(doc(fsDb, 'challenges', ch.id), {
+        month: clampStr(ch.month, 7) || window.td().slice(0, 7),
+        title: clampStr(ch.title, 70) || 'Reto mensual',
+        desc: clampStr(ch.desc, 140) || 'Cumple la meta antes de terminar el mes.',
+        type: ch.type === 'volume' ? 'volume' : 'checkins',
+        target: clampInt(ch.target, 1, 500000, 12),
+        membersCount: 0,
+        createdBy: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  },
+
+  async deleteChallenge(chId) {
+    if (!chId) return;
+    const path = `challenges/${chId}`;
+    try {
+      await deleteDoc(doc(fsDb, 'challenges', chId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  },
+
+  async toggleJoinChallengeCloud(chId, wasJoined) {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !chId) return;
+    const path = `challenges/${chId}/participants/${uid}`;
+    const partRef = doc(fsDb, 'challenges', chId, 'participants', uid);
+    const chRef = doc(fsDb, 'challenges', chId);
+    try {
+      const batch = writeBatch(fsDb);
+      if (wasJoined) {
+        batch.delete(partRef);
+        batch.update(chRef, {
+          membersCount: increment(-1),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(partRef, {
+          challengeId: chId,
+          userId: uid,
+          createdAt: serverTimestamp(),
+        });
+        batch.update(chRef, {
+          membersCount: increment(1),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  },
+
+  async saveGymBrand(brand) {
+    const uid = auth.currentUser?.uid;
+    if (!uid || !brand) return;
+    const path = 'gym/brand';
+    const ref = doc(fsDb, 'gym', 'brand');
+    const cleanAccent = /^#[0-9a-fA-F]{6}$/.test(brand.accent || '') ? brand.accent : '#ff5a1f';
+    const rawLogo = typeof brand.logo === 'string' && brand.logo.startsWith('data:image/') ? brand.logo : '';
+    const payload = {
+      name: clampStr(brand.name, 40) || 'FORJA GYM',
+      accent: cleanAccent,
+      hours: clampStr(brand.hours, 120),
+      whatsapp: clampStr(brand.whatsapp, 25),
+      logo: rawLogo.length <= 40000 ? rawLogo : '',
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, payload);
+      } else {
+        await setDoc(ref, payload);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  },
+
+  async saveUserWellness(targetUid) {
+    const uid = targetUid || auth.currentUser?.uid;
+    if (!uid) return;
+    const path = `users/${uid}/wellness/current`;
+    const ref = doc(fsDb, 'users', uid, 'wellness', 'current');
+    const todayStr = typeof window.td === 'function' ? window.td() : '';
+    const tw = typeof window.getTodayWell === 'function'
+      ? window.getTodayWell(uid)
+      : { goals: { kcal: 2200, prot: 140, waterMl: 2500 }, waterMl: 0, meals: [] };
+    const up = typeof window.getUserPro === 'function'
+      ? window.getUserPro(uid)
+      : { profile: null, recovery: {}, cardio: [] };
+    const cleanMeals = (Array.isArray(tw.meals) ? tw.meals : []).slice(-20).map((m, idx) => ({
+      id: clampStr(m.id || `ml_${idx}`, 64) || `ml_${idx}`,
+      n: clampStr(m.n, 80) || 'Comida',
+      kcal: Math.max(0, Math.min(5000, Number(m.kcal) || 0)),
+      prot: Math.max(0, Math.min(300, Number(m.prot) || 0)),
+    }));
+    const recKeys = Object.keys(up.recovery || {}).sort().slice(-14);
+    const trimmedRec = {};
+    recKeys.forEach((k) => { trimmedRec[k] = up.recovery[k]; });
+    const profileJson = up.profile ? JSON.stringify(up.profile).slice(0, 1500) : '';
+    const recoveryJson = recKeys.length ? JSON.stringify(trimmedRec).slice(0, 3000) : '';
+    const cardioList = (Array.isArray(up.cardio) ? up.cardio : []).slice(0, 20);
+    const cardioJson = cardioList.length ? JSON.stringify(cardioList).slice(0, 4000) : '';
+    const payload = {
+      goals: {
+        kcal: clampInt(tw.goals?.kcal, 800, 8000, 2200),
+        prot: clampInt(tw.goals?.prot, 30, 400, 140),
+        waterMl: clampInt(tw.goals?.waterMl, 500, 8000, 2500),
+      },
+      todayDate: todayStr,
+      todayWaterMl: clampInt(tw.waterMl, 0, 10000, 0),
+      todayMeals: cleanMeals,
+      profileJson,
+      recoveryJson,
+      cardioJson,
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, payload);
+      } else {
+        await setDoc(ref, { userId: uid, ...payload });
+      }
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, path);
     }

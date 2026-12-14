@@ -87,5 +87,6 @@ function bootLocalSession(preferredRole){
  }
  viewAsAlumno=false;
  try{if(me)localStorage.setItem(S,me.id)}catch(e){}
+ if(typeof restoreWkSess==='function')restoreWkSess();
  if(typeof render==='function')render();
 }

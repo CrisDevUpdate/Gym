@@ -22,11 +22,31 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();mcb();
  }
 });
-let rtI=null;
+let rtI=null,rtLeft=0;
+function paintRest(){
+ const b=$('#rt');if(!b)return;
+ b.innerHTML=`<span>Desc</span><button type="button" class="rt-btn" data-a="rdelta" data-i="-15" aria-label="Restar 15 segundos">-15s</button><b>${Math.floor(rtLeft/60)}:${String(rtLeft%60).padStart(2,'0')}</b><button type="button" class="rt-btn" data-a="rdelta" data-i="15" aria-label="Sumar 15 segundos">+15s</button><button type="button" class="x" data-a="rstop" aria-label="Saltar descanso">✕</button>`;
+}
 function startRest(s){
- clearInterval(rtI);let n=Math.max(5,+s||60);const b=$('#rt');b.style.display='flex';
- const paint=()=>{b.innerHTML=`<span>Descanso</span><b>${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}</b><button class="x" data-a="rstop" aria-label="Detener descanso">✕</button>`};paint();
- rtI=setInterval(()=>{n--;if(n<=0){stopRest();toast('¡Descanso terminado! Siguiente serie');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}return}paint()},1000);
+ clearInterval(rtI);rtLeft=Math.max(5,+s||60);const b=$('#rt');b.style.display='flex';
+ paintRest();
+ rtI=setInterval(()=>{
+  rtLeft--;
+  if(rtLeft<=0){
+   stopRest();
+   toast('¡Descanso terminado! Siguiente serie');
+   if(typeof beepTone==='function')beepTone(960,240);
+   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+   return;
+  }
+  if(rtLeft<=3&&typeof beepTone==='function')beepTone(660,70);
+  paintRest();
+ },1000);
+}
+function adjustRest(delta){
+ if(!rtI)return;
+ rtLeft=Math.max(5,Math.min(1800,rtLeft+(+delta||0)));
+ paintRest();
 }
 var subTabs={home:'today',rut:'week',prog:'strength',news:'feed',pay:'list',tpl:'list',cls:'list',more:'biz'};
 function getSub(g,def){return subTabs[g]||def}
@@ -59,4 +79,4 @@ var UI_SVG={
  flame:'<svg class="q-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.2-1.8 5.2-1.8 7.5 0 1.4 1 2.5 2.3 2.5 1.7 0 2.7-1.6 2.7-3.4 2.3 1.7 3.8 4.4 3.8 7.2A7 7 0 0 1 5 15.8C5 11.4 8.2 7.4 12 2z"/></svg>',
  chat:'<svg class="q-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
 };
-function stopRest(){clearInterval(rtI);$('#rt').style.display='none'}
+function stopRest(){clearInterval(rtI);rtI=null;rtLeft=0;$('#rt').style.display='none'}

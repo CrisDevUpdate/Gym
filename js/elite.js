@@ -179,16 +179,16 @@ function vStrengthStandards(uid_){
  const u=(me&&me.unit)||'kg';
  const {bw,items}=computeStrengthStandards(uid_);
  if(!items.length)return '';
- return `<div class="card">
-  <div class="row"><div><b>Estándares de fuerza</b><br><small>Estimación 1RM vs peso corporal (${cvt(bw,u)} ${u})</small></div></div>
-  <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Estándares de fuerza</h2><span class="card-tag">${cvt(bw,u)} ${u} BW</span></div>
+  <div class="card-body" style="gap:10px">
    ${items.map(it=>`<div>
     <div class="row"><b>${it.label}</b><small style="color:var(--ac);font-weight:700">${it.tier} · ${it.ratio}× BW</small></div>
     <div class="row"><small class="num">1RM est.: ${cvt(it.e1rm,u)} ${u}</small><small class="num">${it.tierIdx<4?'Camino a '+it.nextTier: 'Nivel máximo'}</small></div>
     <div class="bar"><i style="width:${it.pct}%"></i></div>
    </div>`).join('')}
   </div>
- </div>`;
+ </article>`;
 }
 
 function getWorkoutSessionsByDate(uid_){
@@ -212,13 +212,15 @@ function vWorkoutHistoryCard(uid_){
  const sessions=getWorkoutSessionsByDate(uid_);
  const u=(me&&me.unit)||'kg';
  if(!sessions.length)return '';
- return `<div class="card">
-  <div class="row"><div><b>Historial de sesiones</b><br><small>Toca cualquier día para ver el detalle completo</small></div><small class="num">${sessions.length} días</small></div>
-  <div class="hm-list">${sessions.slice(0,10).map(s=>`<button type="button" class="hm-row" data-a="sessdet" data-i="${esc(s.date)}">
-   <span style="min-width:0"><b>${fmt(s.date)}</b><br><small>${esc([...s.areas].join(' · '))}</small></span>
-   <span style="text-align:right;flex-shrink:0"><b class="num" style="color:var(--ac)">${Math.round(cvt(s.volKg,u)).toLocaleString('es')} ${u}</b><br><small class="num">${s.items.length} ej. · ${s.sets} series</small></span>
-  </button>`).join('')}</div>
- </div>`;
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Historial de sesiones</h2><span class="card-tag">${sessions.length} días</span></div>
+  <div class="card-body" style="gap:0">
+   <div class="hm-list" style="margin-top:0;border-top:0">${sessions.slice(0,10).map(s=>`<button type="button" class="hm-row" data-a="sessdet" data-i="${esc(s.date)}">
+    <span style="min-width:0"><b>${fmt(s.date)}</b><br><small>${esc([...s.areas].join(' · '))}</small></span>
+    <span style="text-align:right;flex-shrink:0"><b class="num" style="color:var(--ac)">${Math.round(cvt(s.volKg,u)).toLocaleString('es')} ${u}</b><br><small class="num">${s.items.length} ej. · ${s.sets} series</small></span>
+   </button>`).join('')}</div>
+  </div>
+ </article>`;
 }
 
 function sessionDetailModal(dateStr){
@@ -306,6 +308,9 @@ function injuryModal(studentId){
    cur.injury=v('cl-txt').trim().slice(0,300);
    cur.areas=areas;
   });
+  if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.saveCoachMeta){
+   FB.saveCoachMeta(studentId).catch(()=>{});
+  }
   closeM();render();toast('Ficha de restricciones actualizada');
  });
 }
@@ -318,7 +323,10 @@ function toggleDeloadForStudent(studentId){
    const restored=JSON.parse(JSON.stringify(c.preDeloadRoutine));
    db.routines[studentId]=restored;
    updateStudentClinic(studentId,cur=>{cur.deloadActive=false;cur.preDeloadRoutine=null});
-   if(isCloud())await FB.saveRoutine(studentId,restored).catch(()=>{});else saveLocal();
+   if(isCloud()){
+    await FB.saveRoutine(studentId,restored).catch(()=>{});
+    if(window.FB&&FB.saveCoachMeta)FB.saveCoachMeta(studentId).catch(()=>{});
+   }else saveLocal();
    render();toast('Volumen normal restaurado para '+u.name);
   });
   return;
@@ -333,7 +341,10 @@ function toggleDeloadForStudent(studentId){
   }));
   db.routines[studentId]=reduced;
   updateStudentClinic(studentId,cur=>{cur.deloadActive=true;cur.preDeloadRoutine=backup});
-  if(isCloud())await FB.saveRoutine(studentId,reduced).catch(()=>{});else saveLocal();
+  if(isCloud()){
+   await FB.saveRoutine(studentId,reduced).catch(()=>{});
+   if(window.FB&&FB.saveCoachMeta)FB.saveCoachMeta(studentId).catch(()=>{});
+  }else saveLocal();
   render();toast('Semana de descarga aplicada a '+u.name);
  });
 }
@@ -395,8 +406,11 @@ function backupModal(){
 }
 
 function vPrefsCard(){
- return `<div class="card row">
-  <div><b>Apariencia y respaldo</b><br><small>Tema ${getTheme()==='light'?'claro':'oscuro'} · Exportar o restaurar copia local</small></div>
-  <span style="display:flex;gap:6px"><button type="button" class="ghost sm" data-a="theme">${getTheme()==='light'?'Oscuro':'Claro'}</button><button type="button" class="ghost sm" data-a="backup">Respaldo</button></span>
- </div>`;
+ const installBtn=typeof canInstallApp==='function'&&canInstallApp()?'<button type="button" class="ghost sm" data-a="installapp">Instalar app</button>':'';
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Apariencia y respaldo</h2><span class="card-tag">${getTheme()==='light'?'Claro':'Oscuro'}</span></div>
+  <div class="card-body">
+   <div class="row"><small>Cambia el tema visual o exporta una copia local en JSON.</small><span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">${installBtn}<button type="button" class="ghost sm" data-a="theme">${getTheme()==='light'?'Oscuro':'Claro'}</button><button type="button" class="ghost sm" data-a="backup">Respaldo</button></span></div>
+  </div>
+ </article>`;
 }

@@ -34,23 +34,31 @@ function getTodayWell(uid_){
  const prot=(dayData.meals||[]).reduce((a,m)=>a+(+m.prot||0),0);
  return{goals:w.goals,coachNote:w.coachNote,waterMl:+dayData.waterMl||0,meals:dayData.meals||[],kcal,prot};
 }
+function syncUserWellnessCloud(uid_){
+ if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.saveUserWellness){
+  FB.saveUserWellness(uid_).catch(()=>{});
+ }
+}
 function addWaterToday(uid_,deltaMl){
  const all=getWellStore(),w=getUserWell(uid_),d=td();
  const cur=w.days[d]||{waterMl:0,meals:[]};
  cur.waterMl=Math.max(0,Math.min(10000,(+cur.waterMl||0)+deltaMl));
  w.days[d]=cur;all[uid_]=w;saveWellStore(all);
+ syncUserWellnessCloud(uid_);
 }
 function addMealToday(uid_,meal){
  const all=getWellStore(),w=getUserWell(uid_),d=td();
  const cur=w.days[d]||{waterMl:0,meals:[]};
- cur.meals=(cur.meals||[]).concat([{id:'ml_'+uid(),n:meal.n,kcal:Math.max(0,+meal.kcal||0),prot:Math.max(0,+meal.prot||0)}]);
+ cur.meals=(cur.meals||[]).concat([{id:'ml_'+uid(),n:String(meal.n||'Comida').trim().slice(0,80),kcal:Math.max(0,Math.min(5000,+meal.kcal||0)),prot:Math.max(0,Math.min(300,+meal.prot||0))}]).slice(-20);
  w.days[d]=cur;all[uid_]=w;saveWellStore(all);
+ syncUserWellnessCloud(uid_);
 }
 function removeMealToday(uid_,mealId){
  const all=getWellStore(),w=getUserWell(uid_),d=td();
  const cur=w.days[d];if(!cur)return;
  cur.meals=(cur.meals||[]).filter(m=>m.id!==mealId);
  w.days[d]=cur;all[uid_]=w;saveWellStore(all);
+ syncUserWellnessCloud(uid_);
 }
 function saveNutGoals(uid_,goals){
  const all=getWellStore(),w=getUserWell(uid_);
@@ -60,11 +68,15 @@ function saveNutGoals(uid_,goals){
   waterMl:Math.max(500,Math.min(8000,parseInt(goals.waterMl)||2500))
  };
  all[uid_]=w;saveWellStore(all);
+ syncUserWellnessCloud(uid_);
 }
 function saveCoachNutNote(studentId,note){
  const all=getWellStore(),w=getUserWell(studentId);
  w.coachNote=String(note||'').trim().slice(0,400);
  all[studentId]=w;saveWellStore(all);
+ if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.saveCoachMeta){
+  FB.saveCoachMeta(studentId).catch(()=>{});
+ }
 }
 
 function vNutrition(){
@@ -73,35 +85,37 @@ function vNutrition(){
  const kPct=Math.min(100,Math.round(t.kcal/t.goals.kcal*100));
  const pPct=Math.min(100,Math.round(t.prot/t.goals.prot*100));
  const mealsHtml=t.meals.length?`<div class="meal-list">${t.meals.map(m=>`<div class="alert-row"><div style="min-width:0"><b style="font-size:14px">${esc(m.n)}</b><br><small class="num">${m.kcal} kcal · ${m.prot} g proteína</small></div><button type="button" class="x" data-a="delmeal" data-i="${esc(m.id)}" aria-label="Quitar comida">✕</button></div>`).join('')}</div>`:'';
- return `<div class="card">
-  <div class="row">
-   <div><b>Nutrición e hidratación</b><br><small>Resumen de hoy</small></div>
-   <span style="display:flex;gap:6px"><button type="button" class="ghost sm" data-a="nutgoals">Metas</button><button type="button" class="ghost sm" data-a="addmeal">+ Comida</button></span>
+ return `<article class="card-box">
+  <div class="card-head">
+   <h2 class="card-head-title">Nutrición e hidratación</h2>
+   <span style="display:flex;gap:6px"><button type="button" class="card-tag neu" data-a="nutgoals">Metas</button><button type="button" class="card-tag" data-a="addmeal">+ Comida</button></span>
   </div>
-  ${t.coachNote?`<div class="nut-note"><small style="color:var(--ac);font-weight:700">Indicaciones de tu coach</small><p>${esc(t.coachNote)}</p></div>`:''}
-  <div style="margin-top:10px">
-   <div class="row"><small>Agua</small><small class="num"><b>${t.waterMl.toLocaleString('es')}</b> / ${t.goals.waterMl.toLocaleString('es')} ml</small></div>
-   <div class="bar"><i style="width:${wPct}%;background:#38bdf8"></i></div>
-   <div class="row" style="margin-top:8px;justify-content:flex-start">
-    <button type="button" class="ghost sm" data-a="addwater" data-i="250">+250 ml</button>
-    <button type="button" class="ghost sm" data-a="addwater" data-i="500">+500 ml</button>
-    ${t.waterMl>0?'<button type="button" class="ghost sm" data-a="addwater" data-i="-250">−250</button>':''}
+  <div class="card-body">
+   ${t.coachNote?`<div class="nut-note" style="margin-top:0"><small style="color:var(--ac);font-weight:700">Indicaciones de tu coach</small><p>${esc(t.coachNote)}</p></div>`:''}
+   <div>
+    <div class="row"><small>Agua hoy</small><small class="num"><b>${t.waterMl.toLocaleString('es')}</b> / ${t.goals.waterMl.toLocaleString('es')} ml</small></div>
+    <div class="bar"><i style="width:${wPct}%;background:#38bdf8"></i></div>
+    <div class="row" style="margin-top:8px;justify-content:flex-start">
+     <button type="button" class="ghost sm" data-a="addwater" data-i="250">+250 ml</button>
+     <button type="button" class="ghost sm" data-a="addwater" data-i="500">+500 ml</button>
+     ${t.waterMl>0?'<button type="button" class="ghost sm" data-a="addwater" data-i="-250">−250</button>':''}
+    </div>
    </div>
+   <div class="kpi-grid">
+    <div class="kpi-cell">
+     <div class="row"><small>Calorías</small><small class="num">${kPct}%</small></div>
+     <b class="num">${t.kcal} <small>/ ${t.goals.kcal}</small></b>
+     <div class="bar"><i style="width:${kPct}%"></i></div>
+    </div>
+    <div class="kpi-cell">
+     <div class="row"><small>Proteína</small><small class="num">${pPct}%</small></div>
+     <b class="num">${t.prot}g <small>/ ${t.goals.prot}g</small></b>
+     <div class="bar"><i style="width:${pPct}%;background:var(--ok)"></i></div>
+    </div>
+   </div>
+   ${mealsHtml}
   </div>
-  <div class="kpi-grid" style="margin-top:10px">
-   <div class="kpi-cell">
-    <div class="row"><small>Calorías</small><small class="num">${kPct}%</small></div>
-    <b class="num">${t.kcal} <small>/ ${t.goals.kcal}</small></b>
-    <div class="bar"><i style="width:${kPct}%"></i></div>
-   </div>
-   <div class="kpi-cell">
-    <div class="row"><small>Proteína</small><small class="num">${pPct}%</small></div>
-    <b class="num">${t.prot}g <small>/ ${t.goals.prot}g</small></b>
-    <div class="bar"><i style="width:${pPct}%;background:var(--ok)"></i></div>
-   </div>
-  </div>
-  ${mealsHtml}
- </div>`;
+ </article>`;
 }
 
 function mealModal(){
@@ -388,41 +402,53 @@ function unreadCountForCoach(studentId){
 function markThreadRead(studentId,readerRole){
  const all=getMsgStore(),arr=all[studentId];
  if(!Array.isArray(arr)||!arr.length)return;
- let changed=false;
+ const updatedIds=[];
  arr.forEach(m=>{
-  if(readerRole==='coach'&&!m.readByCoach){m.readByCoach=true;changed=true}
-  if(readerRole==='alumno'&&!m.readByAlumno){m.readByAlumno=true;changed=true}
+  if(readerRole==='coach'&&!m.readByCoach){m.readByCoach=true;updatedIds.push(m.id)}
+  if(readerRole==='alumno'&&!m.readByAlumno){m.readByAlumno=true;updatedIds.push(m.id)}
  });
- if(changed)saveMsgStore(all);
+ if(updatedIds.length){
+  saveMsgStore(all);
+  if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.markMessagesReadCloud){
+   FB.markMessagesReadCloud(studentId,updatedIds,readerRole).catch(()=>{});
+  }
+ }
 }
 function pushThreadMsg(studentId,fromRole,byName,tag,text){
  const clean=String(text||'').trim().slice(0,500);
  if(!clean)return false;
  const all=getMsgStore();
  const arr=Array.isArray(all[studentId])?all[studentId]:[];
- arr.push({
-  id:'m_'+uid(),
+ const msg={
+  id:'m_'+Date.now().toString(36)+'_'+uid(),
   fromRole,
-  by:byName,
-  tag:tag||'General',
+  by:String(byName||'Usuario').slice(0,80),
+  tag:String(tag||'General').slice(0,40),
   text:clean,
   ts:Date.now(),
   readByCoach:fromRole==='coach',
   readByAlumno:fromRole==='alumno'
- });
+ };
+ arr.push(msg);
  all[studentId]=arr.slice(-50);
  saveMsgStore(all);
+ if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.sendFeedbackMessage){
+  FB.sendFeedbackMessage(studentId,msg).catch(()=>{});
+ }
  return true;
 }
 
 function vStudentInboxCard(){
  const arr=getThread(me.id),last=arr[arr.length-1],unread=unreadCountForStudent(me.id);
- return `<div class="card">
-  <div class="row">
-   <div style="min-width:0"><b>Mensajes con tu coach</b>${unread?` <span style="color:var(--ac);font-weight:700">· ${unread} nuevo${unread>1?'s':''}</span>`:''}<br><small>${last?esc((last.fromRole==='coach'?'Coach: ':'Tú: ')+last.text.slice(0,65)):'Reporta molestias, dudas de técnica o pide ajustes a tu rutina.'}</small></div>
-   <button type="button" class="ghost sm" data-a="openchat" data-i="${me.id}" style="flex-shrink:0">Abrir</button>
+ return `<article class="card-box">
+  <div class="card-head">
+   <h2 class="card-head-title">Mensajes con tu coach</h2>
+   <button type="button" class="card-tag ${unread?'':'neu'}" data-a="openchat" data-i="${me.id}">${unread?unread+' nuevo'+(unread>1?'s':''):'Abrir'}</button>
   </div>
- </div>`;
+  <div class="card-body">
+   <small>${last?esc((last.fromRole==='coach'?'Coach: ':'Tú: ')+last.text.slice(0,85)):'Reporta molestias, dudas de técnica o pide ajustes a tu rutina.'}</small>
+  </div>
+ </article>`;
 }
 
 function vCoachInboxCard(){
@@ -433,13 +459,13 @@ function vCoachInboxCard(){
  }).filter(x=>x.cnt>0).sort((a,b)=>(b.unread-a.unread)||((b.last?b.last.ts:0)-(a.last?a.last.ts:0)));
  if(!threads.length)return '';
  const totalUnread=threads.reduce((n,t)=>n+t.unread,0);
- return `<div class="card">
-  <div class="row"><b>Buzón de alumnos</b><small style="color:${totalUnread?'var(--ac)':'var(--mut)'};font-weight:700">${totalUnread?totalUnread+' sin leer':threads.length+' hilos'}</small></div>
-  <div style="margin-top:6px">${threads.slice(0,5).map(({u,last,unread})=>`<div class="alert-row">
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Buzón de alumnos</h2><span class="card-tag">${totalUnread?totalUnread+' sin leer':threads.length+' hilos'}</span></div>
+  <div class="card-body" style="gap:0">${threads.slice(0,5).map(({u,last,unread})=>`<div class="alert-row">
    <div style="min-width:0"><b>${esc(u.name)}</b>${unread?` <span style="color:var(--ac);font-size:12px;font-weight:700">· Nuevo</span>`:''}<br><small>[${esc(last.tag||'General')}] ${esc(last.text.slice(0,58))}</small></div>
    <button type="button" class="ghost sm" data-a="openchat" data-i="${u.id}" style="flex-shrink:0">Responder</button>
   </div>`).join('')}</div>
- </div>`;
+ </article>`;
 }
 
 function openFeedbackChat(studentId){

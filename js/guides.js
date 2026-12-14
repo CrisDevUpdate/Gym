@@ -282,20 +282,34 @@ function guideModal(name,allowAdd){
  `);
 }
 
-function focusAreasModal(selectedArea){
+function renderFocusAreaList(selectedArea,query){
+ const box=$('#area-lib-res');
+ if(!box)return;
+ const q=norm(query||'');
  const active=selectedArea&&AREA_MAP[selectedArea]?selectedArea:'';
  const areaObj=active?AREA_MAP[active]:null;
  const cat=exerciseCatalog();
- const list=active?cat.filter(n=>detectArea(n)===active):[];
- const cards=FOCUS_AREAS.map(a=>`
-  <button type="button" class="area-card ${active===a.id?'on':''}" data-a="areas" data-i="${a.id}">
-   <img src="${a.img}" alt="${esc(a.label)}" referrerpolicy="no-referrer" loading="lazy">
-   <span class="area-lbl">${esc(a.label)}</span>
-  </button>
- `).join('');
- const exList=active?`
+ let list=[];
+ let heading='';
+ let sub='';
+ if(q){
+  list=cat.filter(n=>{
+   const g=getExerciseGuide(n);
+   return norm(n).includes(q)||norm(g.muscles).includes(q)||norm(g.areaLabel).includes(q);
+  });
+  heading='Resultados para "'+String(query||'').trim()+'"';
+  sub=active?'Buscando en toda la biblioteca':'Coincidencias por nombre o músculo';
+ }else if(active){
+  list=cat.filter(n=>detectArea(n)===active);
+  heading='Ejercicios de '+areaObj.label;
+  sub=areaObj.sub;
+ }else{
+  box.innerHTML='<p class="mut" style="text-align:center;margin:2px 0">Busca cualquier ejercicio arriba o toca un área de enfoque para ver su técnica paso a paso.</p>';
+  return;
+ }
+ box.innerHTML=`
   <div class="row" style="margin-top:4px">
-   <div><b>Ejercicios de ${esc(areaObj.label)}</b><br><small>${esc(areaObj.sub)}</small></div>
+   <div><b>${esc(heading)}</b><br><small>${esc(sub)}</small></div>
    <small>${list.length} disponibles</small>
   </div>
   ${list.map(n=>{
@@ -305,7 +319,24 @@ function focusAreasModal(selectedArea){
     <div class="grow" data-a="guideadd" data-i="${esc(n)}"><b>${esc(n)}</b><small>${esc(g.muscles)}</small></div>
     <button type="button" class="ghost sm" data-a="addfromguide" data-i="${esc(n)}">+ Día</button>
    </div>`;
-  }).join('')}
- `:`<p class="mut" style="text-align:center;margin:2px 0">Toca un área de enfoque para ver sus ejercicios y la guía visual paso a paso.</p>`;
- modal('Área de enfoque',`<div class="area-grid">${cards}</div>${exList}`);
+  }).join('')||'<p class="mut" style="text-align:center">No encontramos ejercicios con esa búsqueda.</p>'}
+ `;
+}
+
+function focusAreasModal(selectedArea){
+ const active=selectedArea&&AREA_MAP[selectedArea]?selectedArea:'';
+ const cards=FOCUS_AREAS.map(a=>`
+  <button type="button" class="area-card ${active===a.id?'on':''}" data-a="areas" data-i="${a.id}">
+   <img src="${a.img}" alt="${esc(a.label)}" referrerpolicy="no-referrer" loading="lazy">
+   <span class="area-lbl">${esc(a.label)}</span>
+  </button>
+ `).join('');
+ modal('Biblioteca de ejercicios',`
+  <input id="area-lib-q" type="search" placeholder="Buscar ejercicio o músculo (ej: remo, bíceps, glúteo)..." autocomplete="off">
+  <div class="area-grid">${cards}</div>
+  <div id="area-lib-res" style="display:flex;flex-direction:column;gap:8px"></div>
+ `);
+ renderFocusAreaList(active,'');
+ const qInp=$('#area-lib-q');
+ if(qInp)qInp.addEventListener('input',()=>renderFocusAreaList(active,qInp.value));
 }

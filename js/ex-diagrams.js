@@ -474,16 +474,20 @@ function buildAreaSilhouetteSvg(areaId){
  return wrapSvgDataUri(body);
 }
 
-function wrapSvgDataUri(inner){
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280"><rect width="400" height="280" fill="#f5f3ef"/>${SVG_DEFS}${inner}</svg>`;
+function wrapSvgDataUri(inner,isLight){
+ const bg=isLight?'#f5f3ef':'#1B1E24';
+ const themed=isLight?inner:inner.replace(/#d4d8e2/gi,'#343A46').replace(/#e5e7eb/gi,'#2B303A').replace(/#4b5563/gi,'#9CA3AF').replace(/#374151/gi,'#CBD5E1');
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280"><rect width="400" height="280" fill="${bg}"/>${SVG_DEFS}${themed}</svg>`;
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 
 function getExerciseSvgDiagram(key,areaId){
- const cacheKey=key||('area:'+areaId);
+ const isLight=typeof getTheme==='function'&&getTheme()==='light';
+ const cacheKey=(isLight?'L:':'D:')+(key||('area:'+areaId));
  if(EX_SVG_CACHE[cacheKey])return EX_SVG_CACHE[cacheKey];
  const scene=EX_SVG_SCENES[key];
- const uri=scene?wrapSvgDataUri(scene):buildAreaSilhouetteSvg(areaId||'pecho');
- EX_SVG_CACHE[cacheKey]=uri;
- return uri;
+ const uri=scene?wrapSvgDataUri(scene,isLight):buildAreaSilhouetteSvg(areaId||'pecho');
+ const finalUri=scene?uri:(isLight?uri:wrapSvgDataUri(decodeURIComponent(uri.split(',')[1]).replace(/^<svg[^>]*><rect[^>]*>/,'').replace(/<\/svg>$/,'').replace(SVG_DEFS,''),false));
+ EX_SVG_CACHE[cacheKey]=finalUri;
+ return finalUri;
 }

@@ -1,12 +1,12 @@
 // sw.js: caché offline del shell de la app (network-first para reflejar actualizaciones y datos en vivo)
-const CACHE = 'forja-v14';
+const CACHE = 'forja-v18';
 const SHELL = [
   './',
   'index.html',
   'manifest.json',
   'css/styles.css',
   'icons/icon.svg',
-  'icons/forja-avatar.png',
+  'icons/forja-avatar.svg',
   'vendor/qrcode.js',
   'js/utils.js',
   'js/brand.js',

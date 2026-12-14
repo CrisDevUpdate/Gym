@@ -17,7 +17,7 @@ function render(){
   ?`<button class="ghost sm mut-btn" data-a="out">Salir</button>`
   :`<button class="ghost sm mut-btn" data-a="glogin">Google</button>`;
  const brand=getBrand();
- const logoSrc=brand.logo||'icons/forja-avatar.png';
+ const logoSrc=brand.logo||'icons/forja-avatar.svg';
  const roleSub=co?'Panel coach':'Panel miembro';
  const brandHtml=`<div class="logo-wrap"><img class="logo-img" src="${logoSrc}" alt="${esc(brand.name)}" referrerpolicy="no-referrer"><div class="logo-txt"><span class="logo">${esc(brand.name)}</span><span class="logo-sub">${roleSub}</span></div></div>`;
  const activeId=document.activeElement&&document.activeElement.id;
@@ -34,7 +34,7 @@ async function act(a,d){const i=d.i;switch(a){
  case'switchlocal':{
   const targetRole=me&&me.role==='coach'?'alumno':'coach';
   const next=db.users.find(u=>u.role===targetRole);
-  if(next){me=next;tab=null;ed=null;edStu=null;viewAsAlumno=false;try{localStorage.setItem(S,me.id)}catch(e){}}
+  if(next){me=next;tab=null;ed=null;edStu=null;viewAsAlumno=false;try{localStorage.setItem(S,me.id)}catch(e){}if(typeof restoreWkSess==='function')restoreWkSess()}
   break;
  }
  case'glogin':loginWithGoogle();return;
@@ -75,15 +75,24 @@ async function act(a,d){const i=d.i;switch(a){
   });
   return;
  }
- case'up':case'down':{const L=R().d[day],j=+i+(a==='up'?-1:1);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];saveCurrentRoutineOrTemplate();break}
+ case'up':case'down':{
+  const L=R().d[day],idx=+i,j=idx+(a==='up'?-1:1);
+  if(j<0||j>=L.length)return;
+  [L[idx],L[j]]=[L[j],L[idx]];
+  saveCurrentRoutineOrTemplate();
+  if($('#xn'))exModal(j);
+  break;
+ }
  case'label':modal('Grupo muscular del día',`<label>Ejemplo: Pecho, Espalda, Pierna<input id="lb" maxlength="60" value="${esc(R().l[day])}"></label>`,'Guardar',()=>{R().l[day]=v('lb').trim().slice(0,60);saveCurrentRoutineOrTemplate();closeM();render()});return;
+ case'copyday':copyDayModal();return;
  case'log':{const x=R().d[day][+i];openLog(x.n,x.s,x.t);return}
+ case'logtab':{if(lg){syncLgDraft();logTab=i==='info'?'info':'sets';openLog(lg.name,lg.rows.length,lg.rest,true,lg.guided)}return}
  case'startwk':startGuidedWorkout(i);return;
  case'wkresume':if(wkSess)openGuidedExercise(wkSess.idx);return;
  case'wkprev':if(wkSess&&wkSess.idx>0){syncLgDraft();openGuidedExercise(wkSess.idx-1)}return;
  case'wknext':if(wkSess){syncLgDraft();if(wkSess.idx<wkSess.exercises.length-1)openGuidedExercise(wkSess.idx+1);else showWorkoutSummary()}return;
  case'wkcancel':{
-  confirmModal('Cancelar entrenamiento','¿Finalizar la sesión guiada actual? Las series ya guardadas se conservan.','Finalizar',()=>{wkSess=null;render();toast('Sesión finalizada')});
+  confirmModal('Cancelar entrenamiento','¿Finalizar la sesión guiada actual? Las series ya guardadas se conservan.','Finalizar',()=>{wkSess=null;saveWkSess();if(typeof releaseWakeLock==='function')releaseWakeLock();render();toast('Sesión finalizada')});
   return;
  }
  case'quickck':{
@@ -95,10 +104,13 @@ async function act(a,d){const i=d.i;switch(a){
  case'logk':openLog(cap(i),3,60);return;
  case'toggleguide':{if(lg){syncLgDraft();lg.guideOpen=!lg.guideOpen;openLog(lg.name,lg.rows.length,lg.rest,true,lg.guided)}return}
  case'setdone':toggleSetDone(+i);return;
+ case'stepw':{const [idx,dir]=String(i||'').split('|');stepLiveSet(+idx,'w',+dir);return}
+ case'stepr':{const [idx,dir]=String(i||'').split('|');stepLiveSet(+idx,'r',+dir);return}
  case'addset':addLiveSet();return;
  case'rmset':removeLiveSet(+i);return;
  case'chmode':chartMode=i;if(lg){syncLgDraft();openLog(lg.name,lg.rows.length,lg.rest,true,lg.guided)}return;
  case'unit':switchUnitInLog();return;
+ case'clsfilter':clsFilter=i;break;
  case'progunit':me.unit=me.unit==='lb'?'kg':'lb';if(isCloud())FB.updateMyUnit(me.unit).catch(()=>{});else saveLocal();toast('Unidad cambiada a '+me.unit.toUpperCase());break;
  case'setgoal':goalModal();return;
  case'pickgoal':{setWeeklyGoal(me.id,+i);closeM();render();toast('Meta actualizada a '+i+(+i===1?' día':' días')+' por semana');return}
@@ -111,6 +123,8 @@ async function act(a,d){const i=d.i;switch(a){
   return;
  }
  case'editbrand':brandModal();return;
+ case'copyinvite':copyGymInviteLink();return;
+ case'editprofile':editMyProfileModal();return;
  case'pickaccent':{
   const ci=$('#br-c');
   if(ci)ci.value=i;
@@ -150,6 +164,7 @@ async function act(a,d){const i=d.i;switch(a){
  case'chdel':{
   confirmModal('Eliminar reto','¿Eliminar este reto mensual del gimnasio?','Eliminar',()=>{
    saveChallenges(getChallenges().filter(c=>c.id!==i));
+   if(isCloud()&&window.FB&&FB.deleteChallenge)FB.deleteChallenge(i).catch(()=>{});
    render();toast('Reto eliminado');
   });
   return;
@@ -158,6 +173,7 @@ async function act(a,d){const i=d.i;switch(a){
  case'cardiomodal':cardioModal();return;
  case'delcardio':updateUserPro(me.id,u=>{u.cardio=u.cardio.filter(c=>c.id!==i)});toast('Cardio eliminado');break;
  case'theme':toggleTheme();return;
+ case'installapp':if(typeof triggerInstallApp==='function')triggerInstallApp();return;
  case'backup':backupModal();return;
  case'expbak':exportFullBackup();return;
  case'plates':{const w=(lg&&lg.rows&&parseFloat((lg.rows.find(r=>r.type!=='W')||lg.rows[0])?.w))||0;warmupPlateModal(w,Boolean(lg));return}
@@ -192,7 +208,19 @@ async function act(a,d){const i=d.i;switch(a){
  case'qr':qrModal();return;
  case'mck':manualCheckIn(v('mck-u'));return;
  case'bnew':bodyModal();return;
+ case'bwgoal':bodyGoalModal();return;
  case'book':bookClass(i);return;
+ case'clscal':downloadClassIcs(i);return;
+ case'rosterck':{
+  const [cid,uid_]=String(i||'').split('|');
+  const u=db.users.find(x=>x.id===uid_);
+  if(!u){toast('Alumno no encontrado en directorio');return}
+  const added=await applyCheckInForUser(u);
+  render();
+  rosterModal(cid);
+  toast(added?'Asistencia registrada para '+u.name:u.name+' ya tiene check-in hoy');
+  return;
+ }
  case'cnew':classModal();return;
  case'cedit':classModal(i);return;
  case'roster':rosterModal(i);return;
@@ -236,7 +264,7 @@ async function act(a,d){const i=d.i;switch(a){
  }
  case'csv':csv();return;
  case'pf':pf=i;break;
- case'rest':startRest(i);return;case'rstop':stopRest();return;
+ case'rest':startRest(i);return;case'rdelta':adjustRest(+i);return;case'rstop':stopRest();return;
  case'tnew':modal('Nueva plantilla',`<label>Nombre<input id="tnm" maxlength="100"></label>`,'Crear',async()=>{const n=v('tnm').trim().slice(0,100);if(!n)return toast('Escribe un nombre');const t={id:'tpl_'+uid(),name:n,routine:emptyR()};db.templates.push(t);ed=t.id;edStu=null;closeM();render();if(isCloud())await FB.createTemplate(t).catch(()=>{});else saveLocal()});return;
  case'tedit':ed=i;edStu=null;day=0;break;case'tback':ed=null;break;
  case'tdel':{

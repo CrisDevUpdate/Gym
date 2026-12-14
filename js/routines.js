@@ -1,4 +1,4 @@
-// routines.js: Rutinas por día, plantillas del coach, edición individual de alumno y autocompletado del catálogo
+// routines.js: Rutinas por día limpias (1 acción por fila + orden/borrado dentro del editor), plantillas y biblioteca técnica
 const R=()=>{
  if(ed){const t=db.templates.find(x=>x.id===ed);if(t)return t.routine}
  if(edStu){db.routines[edStu]=db.routines[edStu]||emptyR();return db.routines[edStu]}
@@ -8,12 +8,22 @@ var exModalArea='';
 function rutUI(stu){
  const r=R(),L=r.d[day];
  const ownerId=ed||edStu||(me&&me.id);
+ const rows=L.map((x,i)=>{
+  const g=getExerciseGuide(x.n),ss=getSupersetGroup(ownerId,x.id);
+  return `<div class="card ex ${ss?'ss-linked':''}">${guideThumbHtml(x.n,true)}<div class="grow" ${stu?`data-a="log" data-i="${i}"`:`data-a="guide" data-i="${esc(x.n)}"`}><b>${esc(x.n)}</b><span class="ex-tag">${ss?'Superserie '+esc(ss)+' · ':''}${esc(g.areaLabel)} · ${x.s}×${x.r} · ${x.t}s</span></div><button type="button" class="ex-edit-btn" data-a="editex" data-i="${i}" aria-label="Editar ${esc(x.n)}">✎</button></div>`;
+ }).join('');
  return `<div class="days">${DN.map((n,i)=>`<button class="chip ${i===day?'on':''}" data-a="day" data-i="${i}">${n.slice(0,3)}${r.d[i].length?'<i></i>':''}</button>`).join('')}</div>
- <div class="row"><h2>${DN[day]}${r.l[day]?': '+esc(r.l[day]):''}</h2><button class="ghost sm" data-a="label">Grupo muscular</button></div>
- ${stu&&L.length?`<button class="btn" data-a="startwk" data-i="${day}">Iniciar entrenamiento (${L.length} ejercicios)</button>`:''}
- ${L.map((x,i)=>{const g=getExerciseGuide(x.n),ss=getSupersetGroup(ownerId,x.id);return `<div class="card ex ${ss?'ss-linked':''}">${guideThumbHtml(x.n,true)}<div class="grow" ${stu?`data-a="log" data-i="${i}"`:`data-a="guide" data-i="${esc(x.n)}"`}><b>${esc(x.n)}</b><span class="ex-tag">${ss?'Superserie '+esc(ss)+' · ':''}${esc(g.areaLabel)} · ${x.s}×${x.r} · ${x.t}s</span></div>
- <div class="btns"><button data-a="up" data-i="${i}" aria-label="Subir">▲</button><button data-a="down" data-i="${i}" aria-label="Bajar">▼</button><button data-a="editex" data-i="${i}" aria-label="Editar">✎</button><button data-a="delex" data-i="${i}" aria-label="Eliminar">✕</button></div></div>`}).join('')||'<div class="card"><p class="mut" style="margin:0">No hay ejercicios este día. Agrega el primero o elige un plan listo en Herramientas.</p></div>'}
- <button class="${stu&&L.length?'ghost':'btn'}" data-a="addex">+ Agregar ejercicio</button>`;
+ <article class="card-box">
+  <div class="card-head">
+   <div class="card-head-l">${UI_SVG.cal}<h2 class="card-head-title">${DN[day]}${r.l[day]?' · '+esc(r.l[day]):''}</h2></div>
+   <span style="display:flex;gap:5px">${L.length?'<button type="button" class="card-tag neu" data-a="copyday">Copiar</button>':''}<button type="button" class="card-tag neu" data-a="label">Grupo</button></span>
+  </div>
+  <div class="card-body">
+   ${stu&&L.length?`<button type="button" class="btn" data-a="startwk" data-i="${day}">Iniciar entrenamiento (${L.length} ejercicios)</button>`:''}
+   ${rows||'<p class="mut" style="margin:0">No hay ejercicios este día. Agrega el primero o elige un plan listo en Herramientas.</p>'}
+   <button type="button" class="${stu&&L.length?'ghost':'btn'}" data-a="addex">+ Agregar ejercicio</button>
+  </div>
+ </article>`;
 }
 function vRut(){
  const sub=getSub('rut','week');
@@ -45,15 +55,18 @@ function vTpl(){
  const head=`<div class="pg-head"><h2>Rutinas</h2>${sub==='list'?'<button class="ghost sm" data-a="tnew">+ Nueva</button>':'<button class="ghost sm" data-a="lnew">+ Técnica</button>'}</div>
  ${subTabsHtml('tpl',[['list','Plantillas'],['lib','Biblioteca técnica']])}`;
  if(sub==='lib'){
-  return head+`<div class="card">
-   <div class="row"><div><b>Guía visual de ejercicios</b><br><small>Catálogo anatómico por grupo muscular</small></div><button class="ghost sm" data-a="areas">Explorar</button></div>
-  </div>
-  <div class="card">
-   <div class="row"><b>Consejos y videos del coach</b><small class="num">${db.lib.length}</small></div>
-   ${db.lib.map(l=>`<div class="alert-row"><div style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer" data-a="guide" data-i="${esc(l.name)}">${guideThumbHtml(l.name,false)}<div style="min-width:0"><b style="font-size:14px">${esc(l.name)}</b><br><small>${l.vid?'Incluye video':'Nota técnica'}</small></div></div><button class="x" data-a="ldel" data-i="${l.id}" aria-label="Eliminar">✕</button></div>`).join('')||'<small style="display:block;margin-top:8px">Agrega consejos o enlaces de video para tus alumnos.</small>'}
-  </div>`;
+  return head+`<article class="card-box">
+   <div class="card-head"><h2 class="card-head-title">Guía visual de ejercicios</h2><button type="button" class="card-tag neu" data-a="areas">Explorar</button></div>
+   <div class="card-body"><small>Catálogo anatómico ilustrado por grupo muscular con pasos y errores a evitar.</small></div>
+  </article>
+  <article class="card-box">
+   <div class="card-head"><h2 class="card-head-title">Consejos y videos del coach</h2><span class="card-tag">${db.lib.length}</span></div>
+   <div class="card-body" style="gap:0">
+    ${db.lib.map(l=>`<div class="alert-row"><div style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer" data-a="guide" data-i="${esc(l.name)}">${guideThumbHtml(l.name,false)}<div style="min-width:0"><b style="font-size:14px">${esc(l.name)}</b><br><small>${l.vid?'Incluye video':'Nota técnica'}</small></div></div><button class="x" data-a="ldel" data-i="${l.id}" aria-label="Eliminar">✕</button></div>`).join('')||'<small>Agrega consejos o enlaces de video para tus alumnos.</small>'}
+   </div>
+  </article>`;
  }
- return head+`<div class="row"><button class="btn" style="flex:1" data-a="tnew">Nueva plantilla</button><button class="ghost" style="flex:1" data-a="presets-tpl">Importar plan listo</button></div>`+(db.templates.map(t=>`<div class="card ex" data-a="tedit" data-i="${t.id}" style="cursor:pointer"><div class="grow"><b>${esc(t.name)}</b><small>${t.routine.d.filter(x=>x.length).length} días con ejercicios</small></div><span style="color:var(--mut)">›</span></div>`).join('')||'<div class="card"><small>Aún no hay plantillas creadas.</small></div>');
+ return head+`<div class="row"><button class="btn" style="flex:1" data-a="tnew">Nueva plantilla</button><button class="ghost" style="flex:1" data-a="presets-tpl">Importar plan listo</button></div>`+(db.templates.map(t=>`<article class="card-box" data-a="tedit" data-i="${t.id}" style="cursor:pointer"><div class="card-head"><h2 class="card-head-title">${esc(t.name)}</h2><span class="card-tag">${t.routine.d.filter(x=>x.length).length} días</span></div><div class="card-body"><div class="row"><small>${t.routine.l.filter(Boolean).slice(0,4).join(' · ')||'Toca para editar días y ejercicios'}</small><span style="color:var(--ac);font-weight:700">›</span></div></div></article>`).join('')||'<div class="card"><small>Aún no hay plantillas creadas.</small></div>');
 }
 function updateExPreview(name){
  const box=$('#ex-preview');
@@ -79,7 +92,12 @@ function exModal(i){
  const cat=exerciseCatalog();
  const opts=cat.map(n=>`<option value="${esc(n)}"></option>`).join('');
  const areaPills=FOCUS_AREAS.map(a=>`<button type="button" class="area-pill ${exModalArea===a.id?'on':''}" data-a="pickarea" data-i="${a.id}"><img src="${a.img}" alt="${esc(a.label)}" referrerpolicy="no-referrer">${esc(a.label)}</button>`).join('');
- modal(i>=0?'Editar ejercicio':'Nuevo ejercicio',`<div id="ex-preview" class="ex-preview"></div><div class="area-strip">${areaPills}</div><label>Nombre del ejercicio<input id="xn" list="ex-catalog" maxlength="100" autocomplete="off" placeholder="Ej: Press de banca" value="${esc(x.n)}"></label><datalist id="ex-catalog">${opts}</datalist><div id="ex-sug" class="sug"></div><div class="set" style="grid-template-columns:1fr 1fr 1fr"><label>Series<input id="xs" type="number" min="1" max="30" value="${x.s}"></label><label>Reps<input id="xr" type="number" min="1" max="500" value="${x.r}"></label><label>Descanso (s)<input id="xt" type="number" min="0" max="1800" value="${x.t}"></label></div><label>Agrupar en superserie (opcional)<select id="xss"><option value="">Sin superserie</option>${['A','B','C'].map(g=>`<option value="${g}" ${curSs===g?'selected':''}>Superserie ${g}</option>`).join('')}</select></label>`,'Guardar',()=>{
+ const editActs=i>=0?`<div class="modal-foot-acts">
+  <button type="button" class="ghost sm" data-a="up" data-i="${i}" ${i<=0?'disabled style="opacity:.35"':''}>▲ Subir</button>
+  <button type="button" class="ghost sm" data-a="down" data-i="${i}" ${i>=L.length-1?'disabled style="opacity:.35"':''}>▼ Bajar</button>
+  <button type="button" class="ghost sm red" data-a="delex" data-i="${i}">Eliminar</button>
+ </div>`:'';
+ modal(i>=0?'Editar ejercicio':'Nuevo ejercicio',`<div id="ex-preview" class="ex-preview"></div><div class="area-strip">${areaPills}</div><label>Nombre del ejercicio<input id="xn" list="ex-catalog" maxlength="100" autocomplete="off" placeholder="Ej: Press de banca" value="${esc(x.n)}"></label><datalist id="ex-catalog">${opts}</datalist><div id="ex-sug" class="sug"></div><div class="set" style="grid-template-columns:1fr 1fr 1fr"><label>Series<input id="xs" type="number" min="1" max="30" value="${x.s}"></label><label>Reps<input id="xr" type="number" min="1" max="500" value="${x.r}"></label><label>Descanso (s)<input id="xt" type="number" min="0" max="1800" value="${x.t}"></label></div><label>Agrupar en superserie (opcional)<select id="xss"><option value="">Sin superserie</option>${['A','B','C'].map(g=>`<option value="${g}" ${curSs===g?'selected':''}>Superserie ${g}</option>`).join('')}</select></label>${editActs}`,'Guardar',()=>{
   const raw=v('xn').trim().slice(0,100);if(!raw)return toast('Escribe un nombre');
   const canonical=exerciseCatalog().find(c=>norm(c)===norm(raw))||raw;
   if(i<0&&L.length>=25)return toast('Máximo 25 ejercicios por día');
@@ -90,4 +108,31 @@ function exModal(i){
  filterExSuggestions(x.n,'xn');
  const inp=$('#xn');
  if(inp)inp.addEventListener('input',()=>filterExSuggestions(inp.value,'xn'));
+}
+function copyDayModal(){
+ const r=R(),src=r.d[day];
+ if(!src.length)return toast('Este día no tiene ejercicios para copiar');
+ const dayChecks=DN.map((n,idx)=>idx===day?'':`<label class="copy-day-opt"><input type="checkbox" class="cp-day" value="${idx}"><span><b>${n}</b><small>${r.d[idx].length?r.d[idx].length+' ej.':'Libre'}</small></span></label>`).join('');
+ modal('Copiar '+DN[day],`
+  <small>Copia los <b>${src.length} ejercicios</b>${r.l[day]?' ('+esc(r.l[day])+')':''} hacia los días que elijas:</small>
+  <div class="copy-day-grid">${dayChecks}</div>
+  <label>Modo de copiado<select id="cp-mode"><option value="replace">Reemplazar el día destino</option><option value="append">Agregar al final del día destino</option></select></label>
+ `,'Copiar día',()=>{
+  const targets=[...document.querySelectorAll('.cp-day:checked')].map(el=>+el.value);
+  if(!targets.length)return toast('Selecciona al menos un día destino');
+  const mode=v('cp-mode')||'replace';
+  targets.forEach(tIdx=>{
+   const cloned=src.map(x=>({id:uid(),n:x.n,s:x.s,r:x.r,t:x.t}));
+   if(mode==='append'){
+    r.d[tIdx]=r.d[tIdx].concat(cloned).slice(0,25);
+    if(!r.l[tIdx]&&r.l[day])r.l[tIdx]=r.l[day];
+   }else{
+    r.d[tIdx]=cloned;
+    r.l[tIdx]=r.l[day]||'';
+   }
+  });
+  saveCurrentRoutineOrTemplate();
+  closeM();render();
+  toast('Rutina copiada a '+targets.map(t=>DN[t].slice(0,3)).join(', '));
+ });
 }

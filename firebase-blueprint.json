@@ -440,6 +440,14 @@
         "cap": {
           "type": "integer"
         },
+        "coach": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 140
+        },
         "createdBy": {
           "type": "string",
           "minLength": 1,
@@ -583,6 +591,279 @@
         }
       },
       "required": ["postId", "userId", "createdAt"]
+    },
+    "FeedbackMessage": {
+      "title": "FeedbackMessage",
+      "description": "Direct Coach-Student message thread item stored under the student's user document.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromRole": {
+          "type": "string",
+          "enum": ["coach", "alumno"]
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "readByCoach": {
+          "type": "boolean"
+        },
+        "readByAlumno": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "fromRole",
+        "authorId",
+        "authorName",
+        "tag",
+        "text",
+        "readByCoach",
+        "readByAlumno",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoachMeta": {
+      "title": "CoachMeta",
+      "description": "Coach-managed student nutrition notes, injury alerts, protected muscle areas, and deload status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nutNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "injury": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "areas": {
+          "type": "array",
+          "description": "Bounded list (max 6) of focus area IDs to protect."
+        },
+        "deloadActive": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "nutNote", "injury", "areas", "deloadActive", "updatedAt"]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "Monthly gym-wide challenge authored by a coach.",
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "type": {
+          "type": "string",
+          "enum": ["checkins", "volume"]
+        },
+        "target": {
+          "type": "integer"
+        },
+        "membersCount": {
+          "type": "integer"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "month",
+        "title",
+        "desc",
+        "type",
+        "target",
+        "membersCount",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChallengeParticipant": {
+      "title": "ChallengeParticipant",
+      "description": "Atomic per-user membership record in a monthly gym challenge.",
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["challengeId", "userId", "createdAt"]
+    },
+    "GymBrand": {
+      "title": "GymBrand",
+      "description": "Shared gym branding configuration managed by coaches (name, accent color, hours, WhatsApp, compressed logo).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "logo": {
+          "type": "string",
+          "maxLength": 40000
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "accent", "hours", "whatsapp", "logo", "updatedBy", "updatedAt"]
+    },
+    "UserWellness": {
+      "title": "UserWellness",
+      "description": "Per-user daily hydration, meals, macro goals, onboarding profile, recovery logs, and cardio history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goals": {
+          "type": "object",
+          "description": "Daily nutrition targets ({kcal, prot, waterMl})."
+        },
+        "todayDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "todayWaterMl": {
+          "type": "integer"
+        },
+        "todayMeals": {
+          "type": "array",
+          "description": "Bounded list (max 20) of today's logged meals."
+        },
+        "profileJson": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "recoveryJson": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "cardioJson": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "goals",
+        "todayDate",
+        "todayWaterMl",
+        "todayMeals",
+        "profileJson",
+        "recoveryJson",
+        "cardioJson",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -613,6 +894,22 @@
     "/users/{userId}/checkins/{dateId}": {
       "schema": { "$ref": "#/entities/Checkin" },
       "description": "Daily gym attendance check-ins per user."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/FeedbackMessage" },
+      "description": "Coach-Student direct feedback message thread per student."
+    },
+    "/users/{userId}/coachMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/CoachMeta" },
+      "description": "Coach-managed nutrition note, injury alerts, and deload status per student."
+    },
+    "/users/{userId}/wellness/{docId}": {
+      "schema": { "$ref": "#/entities/UserWellness" },
+      "description": "Per-user synced hydration, nutrition goals, meals, onboarding profile, recovery, and cardio logs."
+    },
+    "/gym/{docId}": {
+      "schema": { "$ref": "#/entities/GymBrand" },
+      "description": "Gym-wide branding settings authored by coaches and read by all verified members."
     },
     "/monthlyRankings/{monthKey}/entries/{userId}": {
       "schema": { "$ref": "#/entities/RankingEntry" },
@@ -645,6 +942,14 @@
     "/posts/{postId}/likes/{userId}": {
       "schema": { "$ref": "#/entities/PostLike" },
       "description": "Atomic per-user like records for posts."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/Challenge" },
+      "description": "Monthly gym challenges authored by coaches."
+    },
+    "/challenges/{challengeId}/participants/{userId}": {
+      "schema": { "$ref": "#/entities/ChallengeParticipant" },
+      "description": "Atomic per-user participation records for monthly challenges."
     }
   }
 }

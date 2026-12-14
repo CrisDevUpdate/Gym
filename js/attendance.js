@@ -117,8 +117,8 @@ function vAttend(){
   </div>
  </article>`;
 }
-const vBadges=()=>`<div class="card"><b>Logros</b><div class="bdg">${badges(me.id).map(b=>`<span class="${b[1]?'on':''}">${b[1]?'🏅':'🔒'} ${b[0]}</span>`).join('')}</div></div>`;
+const vBadges=()=>`<article class="card-box"><div class="card-head"><h2 class="card-head-title">Logros</h2><span class="card-tag">${badges(me.id).filter(b=>b[1]).length}/${badges(me.id).length}</span></div><div class="card-body"><div class="bdg" style="margin-top:0">${badges(me.id).map(b=>`<span class="${b[1]?'on':''}">${b[1]?'🏅':'🔒'} ${b[0]}</span>`).join('')}</div></div></article>`;
 function vRank(){
  const r=(db.rankings||[]).slice().sort((a,b)=>b.monthCount-a.monthCount).slice(0,5);
- return `<div class="card"><b>Ranking del mes</b>${r.map((x,i)=>`<div class="row"><small>${i+1}. ${esc(x.displayName)}</small><b class="num">${x.monthCount}</b></div>`).join('')||'<small class="mut">Sin asistencias registradas este mes.</small>'}</div>`;
+ return `<article class="card-box"><div class="card-head"><h2 class="card-head-title">Ranking del mes</h2><span class="card-tag">Top ${r.length}</span></div><div class="card-body" style="gap:8px">${r.map((x,i)=>`<div class="row"><small>${i+1}. ${esc(x.displayName)}</small><b class="num" style="color:${i===0?'var(--ac)':'var(--tx)'}">${x.monthCount}</b></div>`).join('')||'<small class="mut">Sin asistencias registradas este mes.</small>'}</div></article>`;
 }

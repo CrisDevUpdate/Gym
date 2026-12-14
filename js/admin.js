@@ -62,29 +62,47 @@ function businessMetricsCard(){
  const maxSlot=Math.max(1,...slots.map(s=>s.cnt));
  const brand=getBrand();
 
- return `<div class="card">
-  <div class="row"><b>Métricas del negocio</b><small>${al.length} alumnos</small></div>
-  <div class="kpi-grid" style="margin-top:10px">
-   <div class="kpi-cell"><small>Ingresos mes</small><b class="num" style="color:var(--ac)">${money(curInc)}</b><small>${prevInc>0?(incDelta>=0?'+':'')+incDelta+'% vs mes ant.':'Mes actual'}</small></div>
-   <div class="kpi-cell"><small>Retención activa</small><b class="num" style="color:var(--ok)">${retPct}%</b><small>${activeCnt} de ${al.length} al corriente</small></div>
-   <div class="kpi-cell"><small>Asistencias mes</small><b class="num">${moCheckins}</b><small>Check-ins registrados</small></div>
-   <div class="kpi-cell"><small>Sin venir (+7d)</small><b class="num" style="color:${inactive.length?'var(--warn)':'var(--ok)'}">${inactive.length}</b><small>${inactive.length?'Ver en Alumnos':'Todos activos'}</small></div>
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Métricas del negocio</h2><span class="card-tag">${al.length} alumnos</span></div>
+  <div class="card-body">
+   <div class="kpi-grid">
+    <div class="kpi-cell"><small>Ingresos mes</small><b class="num" style="color:var(--ac)">${money(curInc)}</b><small>${prevInc>0?(incDelta>=0?'+':'')+incDelta+'% vs mes ant.':'Mes actual'}</small></div>
+    <div class="kpi-cell"><small>Retención activa</small><b class="num" style="color:var(--ok)">${retPct}%</b><small>${activeCnt} de ${al.length} al corriente</small></div>
+    <div class="kpi-cell"><small>Asistencias mes</small><b class="num">${moCheckins}</b><small>Check-ins registrados</small></div>
+    <div class="kpi-cell"><small>Sin venir (+7d)</small><b class="num" style="color:${inactive.length?'var(--warn)':'var(--ok)'}">${inactive.length}</b><small>${inactive.length?'Ver en Alumnos':'Todos activos'}</small></div>
+   </div>
+   <div><small>Ingresos últimos 6 meses</small><div style="margin-top:6px">${svgRevenueBars(months)}</div></div>
+   <div><small>Demanda por horario (clases y reservas)</small>
+    ${slots.map(s=>`<div style="margin-top:6px"><div class="row"><small>${s.lbl}</small><small class="num">${Math.round(s.cnt/maxSlot*100)}%</small></div><div class="bar"><i style="width:${Math.round(s.cnt/maxSlot*100)}%"></i></div></div>`).join('')}
+   </div>
   </div>
-  <div style="margin-top:12px"><small>Ingresos últimos 6 meses</small><div style="margin-top:6px">${svgRevenueBars(months)}</div></div>
-  <div style="margin-top:12px"><small>Demanda por horario (clases y reservas)</small>
-   ${slots.map(s=>`<div style="margin-top:6px"><div class="row"><small>${s.lbl}</small><small class="num">${Math.round(s.cnt/maxSlot*100)}%</small></div><div class="bar"><i style="width:${Math.round(s.cnt/maxSlot*100)}%"></i></div></div>`).join('')}
-  </div>
- </div>`;
+ </article>`;
+}
+
+function copyGymInviteLink(){
+ const brand=getBrand();
+ const url=location.origin+location.pathname;
+ const text=`¡Únete a ${brand.name}! Abre nuestra app para ver tus rutinas, reservar clases y registrar tu progreso: ${url}`;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(url).then(()=>toast('Enlace del gimnasio copiado ✓')).catch(()=>toast('Enlace: '+url));
+ }else{
+  toast('Enlace: '+url);
+ }
+ return text;
 }
 
 function brandCard(){
  const b=getBrand();
- return `<div class="card">
-  <div class="row">
-   <div class="logo-wrap">${b.logo?`<img class="logo-img" src="${b.logo}" alt="${esc(b.name)}" referrerpolicy="no-referrer">`:''}<div><b>Personalizar gimnasio</b><br><small>${esc(b.name)} · ${esc(b.hours||'Sin horario')}</small></div></div>
-   <button type="button" class="ghost sm" data-a="editbrand">Editar marca</button>
+ const logoSrc=b.logo||'icons/forja-avatar.svg';
+ const url=location.origin+location.pathname;
+ const waShare=`https://wa.me/?text=${encodeURIComponent('¡Únete a '+b.name+'! Aquí tienes el acceso a la app de rutinas, clases y progreso: '+url)}`;
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Personalizar gimnasio</h2><button type="button" class="card-tag neu" data-a="editbrand">Editar marca</button></div>
+  <div class="card-body">
+   <div class="logo-wrap"><img class="logo-img" src="${logoSrc}" alt="${esc(b.name)}" referrerpolicy="no-referrer"><div><b>${esc(b.name)}</b><br><small>${esc(b.hours||'Sin horario')}</small></div></div>
+   <div class="row" style="padding-top:6px;border-top:1px solid var(--line)"><small>Invita nuevos alumnos con un toque</small><span style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="ghost sm" data-a="copyinvite">Copiar enlace</button><a class="ghost sm" target="_blank" rel="noopener" href="${waShare}">WhatsApp</a></span></div>
   </div>
- </div>`;
+ </article>`;
 }
 
 function brandModal(){
@@ -135,9 +153,9 @@ function vMore(){
 
  if(sub==='plans'){
   return head
-   +(isEmptyGym?'<div class="card"><b>Inicio rápido</b><p class="mut" style="margin:6px 0 10px">Tu base de datos está lista y vacía. Carga planes, una plantilla base, clases y un aviso de bienvenida con un clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div>':'')
-   +`<div class="card"><div class="row"><b>Planes de membresía</b><small class="num">${db.plans.length}</small></div>
-   <div style="margin-top:8px">${db.plans.map(p=>`<div class="alert-row"><div><b>${esc(p.name)}</b><br><small>${p.days} días</small></div><span><b class="num">${money(p.price)}</b> <button class="x" data-a="pdel" data-i="${p.id}" aria-label="Eliminar plan">✕</button></span></div>`).join('')||'<small>Sin planes creados.</small>'}</div></div>`;
+   +(isEmptyGym?'<article class="card-box"><div class="card-head"><h2 class="card-head-title">Inicio rápido</h2><span class="card-tag">Cloud</span></div><div class="card-body"><p class="mut" style="margin:0">Tu base de datos está lista y vacía. Carga planes, una plantilla base, clases y un aviso de bienvenida con un clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div></article>':'')
+   +`<article class="card-box"><div class="card-head"><h2 class="card-head-title">Planes de membresía</h2><span class="card-tag">${db.plans.length}</span></div>
+   <div class="card-body" style="gap:0">${db.plans.map(p=>`<div class="alert-row"><div><b>${esc(p.name)}</b><br><small>${p.days} días</small></div><span style="display:flex;align-items:center;gap:8px"><b class="num">${money(p.price)}</b> <button class="x" data-a="pdel" data-i="${p.id}" aria-label="Eliminar plan">✕</button></span></div>`).join('')||'<small>Sin planes creados.</small>'}</div></article>`;
  }
 
  if(sub==='settings'){
@@ -146,10 +164,10 @@ function vMore(){
 
  // Default sub-tab: 'biz'
  return head
-  +(isEmptyGym?'<div class="card"><b>Inicio rápido</b><p class="mut" style="margin:6px 0 10px">Carga planes, plantilla base, clases y bienvenida en 1 clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div>':'')
+  +(isEmptyGym?'<article class="card-box"><div class="card-head"><h2 class="card-head-title">Inicio rápido</h2><span class="card-tag">Cloud</span></div><div class="card-body"><p class="mut" style="margin:0">Carga planes, plantilla base, clases y bienvenida en 1 clic.</p><button class="btn" data-a="seed">Cargar datos de ejemplo</button></div></article>':'')
   +businessMetricsCard()
-  +`<div class="card"><div class="row"><b>Reportes y exportación</b><button class="ghost sm" data-a="csv">Exportar CSV</button></div>
-  <table style="margin-top:8px"><tr><th>Mes</th><th>Altas de alumnos</th></tr>${Object.keys(mo).sort().map(m=>`<tr><td>${m}</td><td class="num">${mo[m]}</td></tr>`).join('')||'<tr><td colspan="2"><small>Aún sin alumnos registrados.</small></td></tr>'}</table></div>`;
+  +`<article class="card-box"><div class="card-head"><h2 class="card-head-title">Reportes y exportación</h2><button type="button" class="card-tag neu" data-a="csv">Exportar CSV</button></div>
+  <div class="card-body"><table><tr><th>Mes</th><th>Altas de alumnos</th></tr>${Object.keys(mo).sort().map(m=>`<tr><td>${m}</td><td class="num">${mo[m]}</td></tr>`).join('')||'<tr><td colspan="2"><small>Aún sin alumnos registrados.</small></td></tr>'}</table></div></article>`;
 }
 
 async function stuModal(id){
@@ -159,7 +177,14 @@ async function stuModal(id){
   await FB.loadStudentDetails(id).catch(()=>{});
  }
  const L=db.logs[id]||{},ks=Object.keys(L).filter(k=>L[k].length),b=db.body[id]||[],lb=b[b.length-1];
- modal(esc(u.name),`<small>Racha: ${streak(id)} sem. · Asistencias del mes: ${monthCk(id)}${lb?' · Peso '+lb.kg+' kg':''}</small>
+ const lastAct=lastActiveDate(id),away=lastAct?diff(lastAct,td()):999;
+ const lastActTxt=!lastAct?'Sin actividad':away===0?'Hoy':away===1?'Ayer':'Hace '+away+'d';
+ modal(esc(u.name),`<div class="kpi-grid">
+  <div class="kpi-cell"><small>Racha</small><b class="num" style="color:var(--ac)">${streak(id)} sem</b></div>
+  <div class="kpi-cell"><small>Asistencias mes</small><b class="num">${monthCk(id)} días</b></div>
+  <div class="kpi-cell"><small>Última sesión</small><b style="font-size:14px;color:${away>=7?'var(--warn)':'var(--tx)'}">${lastActTxt}</b></div>
+  <div class="kpi-cell"><small>${lb?'Peso corporal':'Ejercicios'}</small><b class="num">${lb?lb.kg+' kg':ks.length}</b></div>
+ </div>
  ${vInjuryAlertBanner(id)}
  ${coachRecoverySummary(id)}
  ${vMuscleHeatmap(id,true)}

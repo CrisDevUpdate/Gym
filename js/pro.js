@@ -19,12 +19,15 @@ function getUserPro(uid_){
   lastSummary:u.lastSummary||null
  };
 }
-function updateUserPro(uid_,mutator){
+function updateUserPro(uid_,mutator,skipCloud){
  const all=getProStore();
  const u=getUserPro(uid_);
  mutator(u);
  all[uid_]=u;
  saveProStore(all);
+ if(!skipCloud&&typeof isCloud==='function'&&isCloud()&&window.FB&&FB.saveUserWellness){
+  FB.saveUserWellness(uid_).catch(()=>{});
+ }
  return u;
 }
 
@@ -158,17 +161,19 @@ function vMuscleHeatmap(uid_,compact){
    <span style="text-align:right"><b class="num">${s.sets} series</b><br><small style="color:${s.tone}">${s.status}</small></span>
   </button>`;
  }).join('');
- return `<div class="card">
-  <div class="row"><div><b>Mapa muscular semanal</b><br><small>Últimos 7 días · toca una zona para explorar</small></div><b class="num" style="color:var(--ac)">${totalSets} series</b></div>
-  ${compact?'':`<div class="hm-wrap">${muscleHeatmapSvg(stats)}</div>`}
-  <div class="hm-legend">
-   <span><i style="background:var(--line)"></i>0</span>
-   <span><i style="background:#f59e0b"></i>1–5</span>
-   <span><i style="background:var(--ac)"></i>6–13 óptimo</span>
-   <span><i style="background:#ef4444"></i>14+ alto</span>
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Mapa muscular semanal</h2><span class="card-tag">${totalSets} series</span></div>
+  <div class="card-body">
+   ${compact?'':`<div class="hm-wrap" style="margin-top:0">${muscleHeatmapSvg(stats)}</div>`}
+   <div class="hm-legend" style="margin-top:0">
+    <span><i style="background:var(--line)"></i>0</span>
+    <span><i style="background:#f59e0b"></i>1–5</span>
+    <span><i style="background:var(--ac)"></i>6–13 óptimo</span>
+    <span><i style="background:#ef4444"></i>14+ alto</span>
+   </div>
+   <div class="hm-list" style="margin-top:0">${rows}</div>
   </div>
-  <div class="hm-list">${rows}</div>
- </div>`;
+ </article>`;
 }
 
 // =========================================================================
@@ -280,6 +285,7 @@ function applyLiveSwap(newName){
  const rest=lg?lg.rest:60;
  if(wasGuided&&wkSess&&wkSess.exercises[wkSess.idx]){
   wkSess.exercises[wkSess.idx].n=newName;
+  if(typeof saveWkSess==='function')saveWkSess();
  }
  openLog(newName,sets,rest,false,wasGuided);
  toast('Cambiado por '+newName+' solo para hoy');
@@ -314,12 +320,10 @@ function calcAutoMacros({goal,sex,age,kg,cm,days}){
 function vOnboardingPrompt(){
  const pro=getUserPro(me.id);
  if(pro.profile)return '';
- return `<div class="card">
-  <div class="row">
-   <div style="min-width:0"><b>Configura tu plan personalizado</b><br><small>En 30 segundos calculamos tus calorías, proteína, agua y rutina ideal según tu objetivo.</small></div>
-   <button type="button" class="btn" style="width:auto;padding:9px 14px;flex-shrink:0" data-a="onboard">Empezar</button>
-  </div>
- </div>`;
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Plan personalizado</h2><button type="button" class="card-tag" data-a="onboard">Empezar</button></div>
+  <div class="card-body"><small>En 30 segundos calculamos tus calorías, proteína, agua y rutina ideal según tu objetivo.</small></div>
+ </article>`;
 }
 
 function onboardingModal(){
@@ -622,29 +626,43 @@ function toggleJoinChallenge(chId){
  const ch=list.find(c=>c.id===chId);if(!ch)return;
  ch.members=ch.members||[];
  const idx=ch.members.indexOf(me.id);
- if(idx>=0){ch.members.splice(idx,1);toast('Saliste del reto')}
- else{ch.members.push(me.id);toast('¡Te uniste al reto!')}
+ const wasJoined=idx>=0;
+ if(wasJoined){
+  ch.members.splice(idx,1);
+  if(typeof ch.membersCount==='number')ch.membersCount=Math.max(0,ch.membersCount-1);
+  toast('Saliste del reto');
+ }else{
+  ch.members.push(me.id);
+  if(typeof ch.membersCount==='number')ch.membersCount++;
+  toast('¡Te uniste al reto!');
+ }
  saveChallenges(list);
+ if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.toggleJoinChallengeCloud){
+  FB.toggleJoinChallengeCloud(ch.id,wasJoined).catch(()=>{});
+ }
 }
 function vChallengesCard(isCoachView){
  const list=getChallenges();
  if(!list.length&&!isCoachView)return '';
- return `<div class="card">
-  <div class="row"><b>Retos del gimnasio</b>${isCoachView?'<button type="button" class="ghost sm" data-a="chnew">+ Nuevo reto</button>':`<small>${list.length} activos</small>`}</div>
-  ${list.map(ch=>{
-   const joined=(ch.members||[]).includes(me.id);
-   const prog=challengeProgressFor(ch,me.id);
-   return `<div class="chal-item">
-    <div class="row">
-     <div style="min-width:0"><b>${esc(ch.title)}</b><br><small>${esc(ch.desc)} · ${(ch.members||[]).length} participantes</small></div>
-     ${isCoachView
-      ?`<button type="button" class="x" data-a="chdel" data-i="${ch.id}" aria-label="Eliminar reto">✕</button>`
-      :`<button type="button" class="ghost sm" data-a="chjoin" data-i="${ch.id}">${joined?(prog.done?'Completado ✓':'Participando'):'Unirme'}</button>`}
-    </div>
-    ${!isCoachView&&joined?`<div style="margin-top:6px"><div class="row"><small class="num">${prog.val.toLocaleString('es')} / ${ch.target.toLocaleString('es')} ${prog.unit}</small><small class="num" style="color:${prog.done?'var(--ok)':'var(--ac)'};font-weight:700">${prog.pct}%</small></div><div class="bar"><i style="width:${prog.pct}%;background:${prog.done?'var(--ok)':'var(--ac)'}"></i></div></div>`:''}
-   </div>`;
-  }).join('')||'<small style="display:block;margin-top:6px">Crea un reto mensual para motivar a tus alumnos.</small>'}
- </div>`;
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Retos del gimnasio</h2>${isCoachView?'<button type="button" class="card-tag" data-a="chnew">+ Nuevo reto</button>':`<span class="card-tag">${list.length} activos</span>`}</div>
+  <div class="card-body" style="gap:0">
+   ${list.map(ch=>{
+    const joined=(ch.members||[]).includes(me.id);
+    const cnt=typeof ch.membersCount==='number'?Math.max(ch.membersCount,(ch.members||[]).length):(ch.members||[]).length;
+    const prog=challengeProgressFor(ch,me.id);
+    return `<div class="chal-item">
+     <div class="row">
+      <div style="min-width:0"><b>${esc(ch.title)}</b><br><small>${esc(ch.desc)} · ${cnt} participantes</small></div>
+      ${isCoachView
+       ?`<button type="button" class="x" data-a="chdel" data-i="${ch.id}" aria-label="Eliminar reto">✕</button>`
+       :`<button type="button" class="ghost sm" data-a="chjoin" data-i="${ch.id}">${joined?(prog.done?'Completado ✓':'Participando'):'Unirme'}</button>`}
+     </div>
+     ${!isCoachView&&joined?`<div style="margin-top:6px"><div class="row"><small class="num">${prog.val.toLocaleString('es')} / ${ch.target.toLocaleString('es')} ${prog.unit}</small><small class="num" style="color:${prog.done?'var(--ok)':'var(--ac)'};font-weight:700">${prog.pct}%</small></div><div class="bar"><i style="width:${prog.pct}%;background:${prog.done?'var(--ok)':'var(--ac)'}"></i></div></div>`:''}
+    </div>`;
+   }).join('')||'<small>Crea un reto mensual para motivar a tus alumnos.</small>'}
+  </div>
+ </article>`;
 }
 function newChallengeModal(){
  modal('Nuevo reto mensual',`
@@ -658,10 +676,14 @@ function newChallengeModal(){
   const title=v('ch-t').trim().slice(0,70);if(!title)return toast('Escribe un título');
   const desc=v('ch-d').trim().slice(0,140)||'Cumple la meta antes de terminar el mes.';
   const type=v('ch-ty')==='volume'?'volume':'checkins';
-  const target=Math.max(1,parseInt(v('ch-tg'))||12);
+  const target=Math.max(1,Math.min(500000,parseInt(v('ch-tg'))||12));
   const list=getChallenges();
-  list.unshift({id:'ch_'+uid(),month:td().slice(0,7),title,desc,type,target,members:[]});
+  const ch={id:'ch_'+Date.now().toString(36)+'_'+uid(),month:td().slice(0,7),title,desc,type,target,members:[],membersCount:0};
+  list.unshift(ch);
   saveChallenges(list);closeM();render();toast('Reto mensual publicado');
+  if(typeof isCloud==='function'&&isCloud()&&window.FB&&FB.createChallenge){
+   FB.createChallenge(ch).catch(()=>{});
+  }
  });
 }
 
@@ -706,14 +728,16 @@ function vRecoveryAndCardio(){
   ?`<div class="meal-list">${weekCardio.slice(0,4).map(c=>`<div class="alert-row"><div style="min-width:0"><b style="font-size:14px">${esc(c.type)}</b><br><small class="num">${fmtShort(c.d)} · ${c.mins} min${c.km?' · '+c.km+' km':''} · ${c.kcal} kcal</small></div><button type="button" class="x" data-a="delcardio" data-i="${esc(c.id)}" aria-label="Eliminar cardio">✕</button></div>`).join('')}</div>`
   :`<small style="display:block;margin-top:6px">Sin sesiones de cardio esta semana.</small>`;
 
- return `<div class="card">
-  <div class="row"><div><b>Recuperación de hoy</b><br><small>Sueño, energía y dolor muscular</small></div><button type="button" class="ghost sm" data-a="recmodal">${rec?'Actualizar':'Check-in'}</button></div>
-  ${recHtml}
-  <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-   <div class="row"><div><b>Cardio semanal</b><br><small class="num">${wkMin} min · ${wkKcal.toLocaleString('es')} kcal estimadas</small></div><button type="button" class="ghost sm" data-a="cardiomodal">+ Cardio</button></div>
-   ${cardioList}
+ return `<article class="card-box">
+  <div class="card-head"><h2 class="card-head-title">Recuperación y cardio</h2><button type="button" class="card-tag neu" data-a="recmodal">${rec?'Actualizar':'Check-in'}</button></div>
+  <div class="card-body">
+   ${recHtml}
+   <div style="padding-top:10px;border-top:1px solid var(--line)">
+    <div class="row"><div><b>Cardio semanal</b><br><small class="num">${wkMin} min · ${wkKcal.toLocaleString('es')} kcal estimadas</small></div><button type="button" class="ghost sm" data-a="cardiomodal">+ Cardio</button></div>
+    ${cardioList}
+   </div>
   </div>
- </div>`;
+ </article>`;
 }
 
 function recoveryModal(){
