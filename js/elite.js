@@ -13,7 +13,7 @@ function applyTheme(mode){
  document.documentElement.classList.toggle('light',t==='light');
  document.documentElement.style.colorScheme=t;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.setAttribute('content',t==='light'?'#f6f5f2':'#0a0a0a');
+ if(meta)meta.setAttribute('content',t==='light'?'#F3F4F6':'#0B0C0E');
  try{localStorage.setItem(THEME_KEY,t)}catch(e){}
 }
 function toggleTheme(){

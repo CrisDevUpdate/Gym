@@ -100,21 +100,22 @@ function streakCalendarHtml(uid_){
 function vAttend(){
  const done=cks(me.id).includes(td()),mo=monthCk(me.id),goal=getWeeklyGoal(me.id),wk=thisWeekCount(me.id),st=streak(me.id),monthGoal=goal*4;
  const rem=Math.max(0,goal-wk);
- return `<div class="card">
-  <div class="row">
-   <div><b>Constancia y asistencia</b><br><small>Racha: <b class="num" style="color:var(--ac)">${st} ${st===1?'semana':'semanas'}</b> · ${rem?`faltan ${rem} esta semana`:'meta semanal cumplida ✓'}</small></div>
-   <button type="button" class="ghost sm" data-a="setgoal">Meta: ${goal}/sem</button>
+ const segs=Array.from({length:goal},(_,idx)=>`<div class="wk-seg ${idx<wk?'hit':''}"><i></i><span>D${idx+1}</span></div>`).join('');
+ return `<article class="card-box">
+  <div class="card-head">
+   <h2 class="card-head-title">Constancia y asistencia</h2>
+   <button type="button" class="card-tag neu" data-a="setgoal">Meta: ${goal}/sem</button>
   </div>
-  <div style="margin-top:10px">
-   <div class="row"><small>Meta semanal</small><small class="num"><b>${wk}</b> / ${goal} días</small></div>
-   <div class="bar"><i style="width:${Math.min(100,wk/goal*100)}%"></i></div>
+  <div class="card-body">
+   <p class="mut" style="margin:0">Racha: <b class="num" style="color:var(--ac)">${st} ${st===1?'semana':'semanas'}</b> · ${rem?`faltan ${rem} esta semana`:'meta semanal cumplida'}</p>
+   <div class="wk-segs" style="grid-template-columns:repeat(${goal},1fr)" aria-label="${Math.min(wk,goal)} de ${goal} días completados esta semana">${segs}</div>
+   <details class="wk-more">
+    <summary><span>Calendario y check-in (${mo}/${monthGoal} este mes)</span><span>${done?'Hoy ✓':'Código ›'}</span></summary>
+    <div style="margin-top:10px">${streakCalendarHtml(me.id)}</div>
+    ${done?'<p class="mut" style="margin:10px 0 0">Check-in de hoy registrado ✓</p>':'<div class="row" style="margin-top:10px"><input id="ck" inputmode="numeric" maxlength="4" placeholder="Código del día (recepción)"><button class="btn" style="width:auto;padding:10px 14px" data-a="ck">Check-in</button></div>'}
+   </details>
   </div>
-  <div style="margin-top:12px">
-   <div class="row" style="margin-bottom:6px"><small>Últimas 4 semanas</small><small>${mo} de ${monthGoal} este mes</small></div>
-   ${streakCalendarHtml(me.id)}
-  </div>
-  ${done?'<p class="mut" style="margin:10px 0 0">Check-in de hoy registrado ✓</p>':'<div class="row" style="margin-top:10px"><input id="ck" inputmode="numeric" maxlength="4" placeholder="Código del día (recepción)"><button class="btn" style="width:auto;padding:11px 16px" data-a="ck">Check-in</button></div>'}
- </div>`;
+ </article>`;
 }
 const vBadges=()=>`<div class="card"><b>Logros</b><div class="bdg">${badges(me.id).map(b=>`<span class="${b[1]?'on':''}">${b[1]?'🏅':'🔒'} ${b[0]}</span>`).join('')}</div></div>`;
 function vRank(){

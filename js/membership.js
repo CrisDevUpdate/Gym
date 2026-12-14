@@ -3,7 +3,7 @@ function status(u){
  if(!u.last)return{c:'bad',t:'Sin pagos'};
  const l=diff(td(),addD(u.last,u.days||30));
  if(l<0)return{c:'bad',t:'Vencido'};
- if(l<=5)return{c:'warn',t:'Por vencer - faltan '+l+(l===1?' día':' días')};
+ if(l<=5)return{c:'warn',t:'Por vencer · faltan '+l+(l===1?' día':' días')};
  return{c:'ok',t:'Activo'};
 }
 function vHome(){
@@ -12,7 +12,10 @@ function vHome(){
  const unread=unreadCountForStudent(me.id);
  const brand=getBrand();
  const gymWa=brand.whatsapp?`<a class="ghost sm" target="_blank" rel="noopener" href="https://wa.me/${brand.whatsapp.replace(/\D/g,'')}">WhatsApp</a>`:'';
- const header=`${guidedBannerHtml()}<div class="pg-head"><div><small>Hola,</small><h1>${esc(me.name)}</h1></div><span class="st-lbl ${s.c}">${s.t}</span></div>
+ const header=`${guidedBannerHtml()}<section class="greet-blk" aria-label="Saludo y estado de membresía">
+  <div class="greet-top"><span class="greet-kicker">Hola,</span><h1>${esc(me.name)}</h1></div>
+  <div class="status-tag ${s.c}"><i aria-hidden="true"></i><span>${esc(s.t)}</span></div>
+ </section>
  ${subTabsHtml('home',[['today','Hoy'],['wellness','Bienestar'],['account','Cuenta',unread||0]])}`;
 
  if(sub==='wellness'){
@@ -23,40 +26,65 @@ function vHome(){
   const u=(me.unit||'kg').toUpperCase();
   const isLight=getTheme()==='light';
   return header+`
-  <div class="card mem ${s.c}">
-   <div class="row"><b>Membresía</b><span class="pill ${s.c}">${s.t}</span></div>
-   <div class="dates"><div><small>Último pago</small><b>${me.last?fmt(me.last):'—'}</b></div><div><small>Próximo vencimiento</small><b>${due?fmt(due):'—'}</b></div></div>
-   ${s.c!=='ok'?`<small style="display:block;margin-top:10px">${s.t==='Sin pagos'?'Aún no tienes un pago registrado.':'Acércate a recepción o escribe a tu coach para renovar.'}</small>`:''}
-  </div>
-  ${vStudentInboxCard()}
-  <div class="card">
-   <div class="blk-title" style="margin:0 0 8px">Ajustes y plan</div>
-   <div class="action-list">
-    <button type="button" class="action-row" data-a="onboard"><div><b>Plan y macros personalizados</b><br><small>Recalcula calorías, proteína, agua y rutina ideal</small></div><span class="chev">›</span></button>
-    <button type="button" class="action-row" data-a="progunit"><div><b>Unidad de peso</b><br><small>Actual: ${u}</small></div><span class="chev">${u}</span></button>
-    <button type="button" class="action-row" data-a="theme"><div><b>Apariencia</b><br><small>Tema ${isLight?'claro':'oscuro'}</small></div><span class="chev">Cambiar</span></button>
-    <button type="button" class="action-row" data-a="backup"><div><b>Respaldo local</b><br><small>Exportar o restaurar copia (.json)</small></div><span class="chev">›</span></button>
+  <article class="card-box mem ${s.c}">
+   <div class="card-head"><h2 class="card-head-title">Estado de membresía</h2><span class="pill ${s.c}">${esc(s.t)}</span></div>
+   <div class="card-body">
+    <div class="dates" style="margin-top:0"><div><small>Último pago</small><b>${me.last?fmt(me.last):'—'}</b></div><div><small>Próximo vencimiento</small><b>${due?fmt(due):'—'}</b></div></div>
+    ${s.c!=='ok'?`<small>${s.t==='Sin pagos'?'Aún no tienes un pago registrado.':'Acércate a recepción o escribe a tu coach para renovar.'}</small>`:''}
    </div>
-  </div>
+  </article>
+  ${vStudentInboxCard()}
+  <article class="card-box">
+   <div class="card-head"><h2 class="card-head-title">Ajustes y plan</h2></div>
+   <div class="card-body" style="padding-top:6px;padding-bottom:6px">
+    <div class="action-list">
+     <button type="button" class="action-row" data-a="onboard"><div><b>Plan y macros personalizados</b><br><small>Recalcula calorías, proteína, agua y rutina ideal</small></div><span class="chev">›</span></button>
+     <button type="button" class="action-row" data-a="progunit"><div><b>Unidad de peso</b><br><small>Actual: ${u}</small></div><span class="chev">${u}</span></button>
+     <button type="button" class="action-row" data-a="theme"><div><b>Apariencia</b><br><small>Tema ${isLight?'claro':'oscuro'}</small></div><span class="chev">Cambiar</span></button>
+     <button type="button" class="action-row" data-a="backup"><div><b>Respaldo local</b><br><small>Exportar o restaurar copia (.json)</small></div><span class="chev">›</span></button>
+    </div>
+   </div>
+  </article>
   ${brand.hours||gymWa?`<div class="card row"><div><b>${esc(brand.name)}</b>${brand.hours?`<br><small>${esc(brand.hours)}</small>`:''}</div>${gymWa}</div>`:''}`;
  }
 
- // Default sub-tab: 'today' (calm, focused daily cockpit)
+ // Default sub-tab: 'today' (forged industrial cockpit)
  const tw=getTodayWell(me.id);
  const st=streak(me.id);
  const waterL=(tw.waterMl/1000).toFixed(1)+'L';
+ const dayTag=t.length?(r&&r.l[today()]?r.l[today()]:t.length+' ejercicios'):'Descanso';
+ const memSubCls=s.c==='ok'?'ok':s.c==='warn'?'warn':'bad';
+ const memSubTxt=s.c==='ok'?'Membresía OK':s.c==='warn'?'Membresía Pronto':'Membresía !';
  return header+`
- ${s.c!=='ok'?`<div class="card mem ${s.c}"><div class="row"><div><b>${s.t==='Sin pagos'?'Membresía pendiente':s.c==='bad'?'Tu membresía venció':'Tu membresía vence pronto'}</b><br><small>Toca para ver fechas y contacto del gimnasio.</small></div><button class="ghost sm" data-a="subtab" data-g="home" data-i="account">Ver</button></div></div>`:''}
+ ${s.c!=='ok'?`<div role="alert" class="alert-card ${s.c==='bad'?'bad':''}"><div class="alert-main">${UI_SVG.warn}<div class="alert-txt"><span class="alert-title">${s.t==='Sin pagos'?'Membresía pendiente':s.c==='bad'?'Tu membresía venció':'Tu membresía vence pronto'}</span><span class="alert-desc">Toca para ver fechas y contacto del gimnasio.</span></div></div><button type="button" class="alert-cta" data-a="subtab" data-g="home" data-i="account">Ver</button></div>`:''}
  ${vOnboardingPrompt()}
- <div class="card">
-  <div class="row"><div><b>Hoy · ${DN[today()]}</b>${r&&r.l[today()]?`<br><small>${esc(r.l[today()])}</small>`:''}</div><button class="ghost sm" data-a="tab" data-i="rut">Ver semana</button></div>
-  ${t.length?`<button class="btn" style="margin-top:12px" data-a="startwk" data-i="${today()}">Iniciar entrenamiento (${t.length} ejercicios)</button><div class="home-ex-strip">${t.map((x,idx)=>{const g=getExerciseGuide(x.n);return `<button type="button" class="home-ex-card" data-a="homeex" data-i="${idx}"><img src="${g.img}" alt="${esc(x.n)}" referrerpolicy="no-referrer" loading="lazy"><div><b>${esc(x.n)}</b><small>${x.s}×${x.r} · ${esc(g.areaLabel)}</small></div></button>`}).join('')}</div>`:'<p class="mut" style="margin:10px 0 0">Día libre. Puedes descansar o elegir un plan en Rutina.</p>'}
- </div>
- <div class="quick-strip">
-  <button type="button" class="q-tile" data-a="subtab" data-g="home" data-i="wellness"><small>Agua hoy</small><b class="num">${waterL}</b><small>${tw.prot}g prot.</small></button>
-  <button type="button" class="q-tile" data-a="tab" data-i="prog"><small>Racha</small><b class="num" style="color:var(--ac)">${st} sem</b><small>${thisWeekCount(me.id)}/${getWeeklyGoal(me.id)} días</small></button>
-  <button type="button" class="q-tile" data-a="subtab" data-g="home" data-i="account"><small>Coach</small><b>${unread?unread+' nuevo'+(unread>1?'s':''):'Mensajes'}</b><small>Membresía ${s.c==='ok'?'OK':s.c==='warn'?'Pronto':'!'}</small></button>
- </div>
+ <article class="card-box">
+  <div class="card-head">
+   <div class="card-head-l">${UI_SVG.cal}<h2 class="card-head-title">Hoy · ${DN[today()]}</h2></div>
+   <span class="card-tag">${esc(dayTag)}</span>
+  </div>
+  <div class="card-body">
+   ${t.length
+    ?`<div class="row"><small>${t.length} ejercicios programados para hoy</small><button type="button" class="ghost sm" data-a="tab" data-i="rut">Ver semana</button></div>
+      <button type="button" class="btn" data-a="startwk" data-i="${today()}">Iniciar entrenamiento (${t.length})</button>
+      <div class="home-ex-strip">${t.map((x,idx)=>{const g=getExerciseGuide(x.n);return `<button type="button" class="home-ex-card" data-a="homeex" data-i="${idx}"><img src="${g.img}" alt="${esc(x.n)}" referrerpolicy="no-referrer" loading="lazy"><div><b>${esc(x.n)}</b><small>${x.s}×${x.r} · ${esc(g.areaLabel)}</small></div></button>`}).join('')}</div>`
+    :`<div class="row"><p class="mut" style="margin:0">Día libre. Puedes descansar o elegir un plan en Rutina.</p><button type="button" class="ghost sm" data-a="tab" data-i="rut">Ver semana</button></div>`}
+  </div>
+ </article>
+ <section class="quick-strip" aria-label="Métricas rápidas">
+  <button type="button" class="q-tile" data-a="subtab" data-g="home" data-i="wellness">
+   <div class="q-head"><span class="q-lbl">Agua hoy</span>${UI_SVG.drop}</div>
+   <div class="q-foot"><span class="q-val">${waterL}</span><span class="q-sub">${tw.prot}g prot.</span></div>
+  </button>
+  <button type="button" class="q-tile hi" data-a="tab" data-i="prog">
+   <div class="q-head"><span class="q-lbl">Racha</span>${UI_SVG.flame}</div>
+   <div class="q-foot"><span class="q-val">${st} sem</span><span class="q-sub">${thisWeekCount(me.id)}/${getWeeklyGoal(me.id)} días</span></div>
+  </button>
+  <button type="button" class="q-tile" data-a="subtab" data-g="home" data-i="account">
+   <div class="q-head"><span class="q-lbl">Coach</span>${UI_SVG.chat}</div>
+   <div class="q-foot"><span class="q-val sm">${unread?unread+' nuevo'+(unread>1?'s':''):'Mensajes'}</span><span class="q-sub ${memSubCls}">${memSubTxt}</span></div>
+  </button>
+ </section>
  ${vAttend()}`;
 }
 let pf='all';

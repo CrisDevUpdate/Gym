@@ -11,17 +11,19 @@ function render(){
  if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
  const body={home:vHome,rut:vRut,prog:vProg,news:vNews,pay:vPay,tpl:vTpl,cls:vClasses,more:vMore}[tab]();
  const roleBtn=cloud
-  ?(isRealCoach?`<button class="ghost sm" data-a="toggleview">${viewAsAlumno?'Coach':'Alumno'}</button>`:`<small>${esc(me.name)}</small>`)
+  ?(isRealCoach?`<button class="ghost sm" data-a="toggleview">${viewAsAlumno?'Ver Coach':'Ver Alumno'}</button>`:`<small>${esc(me.name)}</small>`)
   :`<button class="ghost sm" data-a="switchlocal">${me.role==='coach'?'Ver Alumno':'Ver Coach'}</button>`;
  const authBtn=cloud
-  ?`<button class="ghost sm" data-a="out">Salir</button>`
-  :`<button class="ghost sm" data-a="glogin">Google</button>`;
+  ?`<button class="ghost sm mut-btn" data-a="out">Salir</button>`
+  :`<button class="ghost sm mut-btn" data-a="glogin">Google</button>`;
  const brand=getBrand();
- const brandHtml=`<span class="logo-wrap">${brand.logo?`<img class="logo-img" src="${brand.logo}" alt="${esc(brand.name)}" referrerpolicy="no-referrer">`:''}<span class="logo">${esc(brand.name)}</span></span>`;
+ const logoSrc=brand.logo||'icons/forja-avatar.png';
+ const roleSub=co?'Panel coach':'Panel miembro';
+ const brandHtml=`<div class="logo-wrap"><img class="logo-img" src="${logoSrc}" alt="${esc(brand.name)}" referrerpolicy="no-referrer"><div class="logo-txt"><span class="logo">${esc(brand.name)}</span><span class="logo-sub">${roleSub}</span></div></div>`;
  const activeId=document.activeElement&&document.activeElement.id;
  const selPos=activeId==='stu-search'?document.activeElement.selectionStart:null;
- A.innerHTML=`<header>${brandHtml}<span class="row">${roleBtn}${authBtn}</span></header><main>${body}</main>
- <nav>${tabs.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-i="${t[0]}">${NAV_SVG[t[0]]||''}<span>${t[1]}</span></button>`).join('')}</nav>`;
+ A.innerHTML=`<header>${brandHtml}<div class="hdr-acts">${roleBtn}${authBtn}</div></header><main>${body}</main>
+ <nav>${tabs.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-i="${t[0]}"><i class="nav-ind" aria-hidden="true"></i>${NAV_SVG[t[0]]||''}<span>${t[1]}</span></button>`).join('')}</nav>`;
  if(activeId==='stu-search'){
   const inp=$('#stu-search');
   if(inp){inp.focus();if(selPos!=null)inp.setSelectionRange(selPos,selPos)}

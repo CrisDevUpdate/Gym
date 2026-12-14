@@ -1,8 +1,8 @@
 // brand.js: Personalización de marca del gimnasio, preferencias del usuario (meta semanal) y utilidades de compresión de imágenes
 const BRAND_KEY='forja_brand_v1',PREFS_KEY='forja_prefs_v1',BODY_EXT_KEY='forja_body_ext_v1';
-const DEFAULT_BRAND={name:'FORJA GYM',accent:'#ff6a1a',hours:'Lun–Vie 6:00–22:00 · Sáb 8:00–14:00',whatsapp:'',logo:''};
+const DEFAULT_BRAND={name:'FORJA GYM',accent:'#ff5a1f',hours:'Lun–Vie 6:00–22:00 · Sáb 8:00–14:00',whatsapp:'',logo:''};
 const BRAND_SWATCHES=[
- {c:'#ff6a1a',n:'Naranja'},
+ {c:'#ff5a1f',n:'Forja'},
  {c:'#ef4444',n:'Rojo'},
  {c:'#f59e0b',n:'Ámbar'},
  {c:'#84cc16',n:'Lima'},
